@@ -86,3 +86,8 @@ A fifth tab, Record (YY's real Webull trades; Sim stays the paper account), open
 
 - Pre-market: every trading day at 21:40 SGT (Mon–Fri US days) the order ticket rewrites the plan dated that day: push + Card Today panel + the "Pre-market plan" page in Why (headline, 3–5 reasons incl. pre-market vs last close and the day's news, risk). On a US holiday it pushes "market closed, no orders".
 - After close: a recap at 07:08 SGT, Tue–Sat, for the session that just ended: QQQ/SPY/SMH closes, QQQ's day range with open and close, how the day moved, the main reason, moves in YY's names, and the levels to watch (buy signal, 20-day, support). Shown on the Card inside "Why" as the "Post-close review" page, next to the "Pre-market plan" page, with one "Plan vs day" line comparing the morning plan with what happened; pushed as one line. It also adds that day's sells to Record.
+
+## Record vs a later close, starter buys (28 Nov)
+
+- Record: one table, with a switch "Day's close / <later day> close". The later close comes from a `later` block on that day ({d, label, px per stock, review}); the headline total follows the switch.
+- Card Orders: a "Buy · starter" group (from `strategy.buys`) for a small entry before the buy signal, shown with its order line, close-based stop and Webull status. The daily ticket re-checks it before the open (trend line, 200-day, pre-market, QQQ, news) and drops it if a check fails, saying which. The Buy back row for that stock points to it. Search shows the same plan.
