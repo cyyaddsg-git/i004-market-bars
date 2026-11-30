@@ -122,8 +122,9 @@ def check(acc: dict, prev: dict | None = None) -> list[str]:
                 err.append(f"buy {b.get('s')}: missing {k}")
         v = float(b.get("qty") or 0) * float(b.get("price") or 0)
         spend += v
-        if net and v > net * 0.10:
-            err.append(f"buy {b.get('s')}: {v:,.0f} is over 10% of the account")
+        cap = 0.25 if b.get("s") == "QQQ" else 0.10  # the index fund may carry a quarter of the account at Base
+        if net and v > net * cap:
+            err.append(f"buy {b.get('s')}: {v:,.0f} is over {cap:.0%} of the account")
         if b.get("stop") is not None and b.get("price") and b["stop"] >= b["price"]:
             err.append(f"buy {b.get('s')}: stop {b['stop']} is not under the price {b['price']}")
     if cash - spend < 0:
