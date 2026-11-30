@@ -105,3 +105,7 @@ Evidence: QQQ, 42 sessions (29 Sep – 27 Nov). Selling at the open beat selling
 ## IPO watch (30 Nov)
 
 New listings have no 200-day, so the trend lines can't judge them. Search shows an "IPO watch" card (from `strategy.ipo`) above the watchlist: price on a low–high track since listing with the two buy lines marked, the rule, the stop and the key dates. Rule: buy 3% only after a close above the first-day close; add 3% after a close above the listing high; max 6% per IPO; stop 8% under the buy (close-based); no buy if up over 8% pre-market, QQQ down over 1.5%, or a lockup expiry or first earnings within 5 trading days. Search shows the same rule as that stock's plan. Research on US IPOs finds the first day is usually up but the average IPO trails the market over the following years, so the rule waits for proof instead of assuming a rise.
+
+## Plan buys scorecard (30 Nov)
+
+Record shows a "Plan buys" card above the sells: every buy the Card called for that filled (record.json `buys`: symbol, date, qty, fill price, stop, latest close, sell price once sold) with its profit or loss, so YY can see whether the buy plan makes money. The 07:08 review keeps it current.
