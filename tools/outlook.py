@@ -54,7 +54,11 @@ def outlook(closes, months=6):
         out.append({"ym": f"{yy}-{mm:02d}", "label": f"{MON[mm - 1]} {str(yy)[2:]}", "med": round(st.median(vals), 2),
                     "p25": round(pct(vals, 0.25), 2), "p75": round(pct(vals, 0.75), 2), "lo": round(min(vals), 2), "hi": round(max(vals), 2),
                     "m_med": round(st.median(mrets), 1), "m_avg": round(st.mean(mrets), 1), "up": sum(x > 0 for x in mrets), "n": len(mrets)})
-    return {"start": {"ym": last, "px": start}, "years": len(paths), "months": out}
+    # The most recent years on their own: autumn tops and spring lows (Oct-Apr) showed up in both of the last two.
+    recent = paths[-2:]
+    for i, mo in enumerate(out):
+        mo["recent"] = round(st.mean(r[i] for _, r in recent), 2) if recent else None
+    return {"start": {"ym": last, "px": start}, "years": len(paths), "recent_years": [y for y, _ in recent], "months": out}
 
 
 def main():
