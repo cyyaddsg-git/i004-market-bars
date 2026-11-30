@@ -116,3 +116,8 @@ Record shows a "Plan buys" card above the sells: every buy the Card called for t
 - Order lines name the Webull order type ("Buy 3 MARKET now + Buy 3 LIMIT 616.60 DAY").
 - IPO no-chasing: more than 8% above the buy line, the buy is a pullback LIMIT GTC at the line + 4%.
 - JEPQ is switched into QQQ at Base so the way back is as large as the way out.
+
+## Two layers and the daily setup hunter (1 Dec)
+
+- Monthly layer: how much risk (regime Down/Base/Up, the $9k goal tracked monthly, the 6-month outlook on Market from `tools/outlook.py`: each past year since 2011 replayed from the last month-end close, middle line and middle-half band, regime levels dashed).
+- Daily layer (the order cards): `tools/setups.py` ranks the Desk's 284-stock list by strength (own uptrend: above 50-day and 200-day; distance above the 50-day plus closeness to the 52-week high), fetches bars for the top 10 plus new listings, and finds setups: Breakout (close above the prior 20-day high on 1.5x volume), Pullback (back at the 20-day in an uptrend), IPO (above its first-day close). Each: half MARKET + half LIMIT DAY, close-based stop, target 2x risk, size = 1% risk (2% in Up), max 10% per stock, Down 2 / Base 3 / Up 4 setups. Skips a stock up over 8% before the open. Replaces the META starter and IPO special rules.
