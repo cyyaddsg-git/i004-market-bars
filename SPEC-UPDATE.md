@@ -109,3 +109,10 @@ New listings have no 200-day, so the trend lines can't judge them. Search shows 
 ## Plan buys scorecard (30 Nov)
 
 Record shows a "Plan buys" card above the sells: every buy the Card called for that filled (record.json `buys`: symbol, date, qty, fill price, stop, latest close, sell price once sold) with its profit or loss, so YY can see whether the buy plan makes money. The 07:08 review keeps it current.
+
+## Bug fixes (1 Dec)
+
+- No order may need YY after 23:30 SGT: the "market at 02:30" step is gone; buy dip halves are DAY limits that expire, sell bounce halves are GTC limits. The checker fails any order that mentions 02:30 or says "at open" without MARKET/LIMIT.
+- Order lines name the Webull order type ("Buy 3 MARKET now + Buy 3 LIMIT 616.60 DAY").
+- IPO no-chasing: more than 8% above the buy line, the buy is a pullback LIMIT GTC at the line + 4%.
+- JEPQ is switched into QQQ at Base so the way back is as large as the way out.

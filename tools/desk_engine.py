@@ -163,6 +163,13 @@ def check(acc: dict, prev: dict | None = None) -> list[str]:
         for b in buys:
             if b["s"] not in prev_buys and b["s"] not in said:
                 err.append(f"buy {b['s']}: new since the last plan but is not in strategy.changes")
+    # 6. Every order works by itself once placed before the open: YY sleeps after 23:30 SGT and reads order types literally.
+    lines = [(h["s"], h.get("order") or "") for h in H] + [(b.get("s"), b.get("order") or "") for b in buys]
+    for s_, o in lines:
+        if re.search(r"02:30|switch to market|market at \d", o, re.I):
+            err.append(f"{s_}: order needs YY awake after the open: {o!r}")
+        if re.search(r"\bat (the )?open\b", o, re.I) and not re.search(r"\bMARKET\b", o):
+            err.append(f"{s_}: say MARKET or LIMIT, not 'at open': {o!r}")
     if not st.get("asof"):
         err.append("strategy.asof missing")
     return err
