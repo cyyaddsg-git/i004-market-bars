@@ -91,3 +91,13 @@ A fifth tab, Record (YY's real Webull trades; Sim stays the paper account), open
 
 - Record: one table, with a switch "Day's close / <later day> close". The later close comes from a `later` block on that day ({d, label, px per stock, review}); the headline total follows the switch.
 - Card Orders: a "Buy · starter" group (from `strategy.buys`) for a small entry before the buy signal, shown with its order line, close-based stop and Webull status. The daily ticket re-checks it before the open (trend line, 200-day, pre-market, QQQ, news) and drops it if a check fails, saying which. The Buy back row for that stock points to it. Search shows the same plan.
+
+## Advice engine (approved 30 Nov)
+
+Evidence: QQQ, 42 sessions (29 Sep – 27 Nov). Selling at the open beat selling at the close by +0.37% on average (+0.52% on gap-down days over 1%). The time of day moves the price by under 1% on average; the losses came from selling everything in one day, plans that changed daily, and orders not placed.
+
+- Regime (`tools/desk_engine.py regime`): Down → Base after two QQQ closes above the 20-day; Base → Up after two above the 200-day; back down the same way. Stock target: Down 25%, Base 40%, Up 85% (SGOV and cash are not stocks).
+- Scaler: sales at today's price that no stop forces move at most a third of the gap to target per day; GTC limits above the price may cover more; a close under a stop is always a full exit.
+- Checker (`tools/desk_engine.py check`): runs before every publish; fails on unknown actions, limits under the price or over 15% away, missing GTC, stops moved down, unchecked or oversized buys, buys beyond cash, over target with nothing selling, a headline that says sell/buy when no order does, part sales over the day's step, and any order change not listed in `strategy.changes`.
+- Times: plan v1 at 21:40 SGT; one check at 23:30 SGT (changes only if a starter's check broke; otherwise silent or one "not placed yet" reminder); review at 07:08 SGT. Chat answers never change the Card.
+- Card: regime chip (Down/Base/Up market) and plan version; headline; In stocks % → target meter with the three steps; the dot tracker to the next regime line ("To Base"); one "Next:" line; Orders grouped by what to do (Place before 22:30 · In Webull · Hold); "Changed since the last plan"; Buy back starts at Base with QQQ first.
