@@ -12,7 +12,7 @@ Regime (QQQ daily closes, each compared with that day's own averages; it changes
   Base -> Up    two closes above the 200-day average
   Up   -> Base  two closes under the 200-day average
   Base -> Down  two closes under the 20-day average
-Stock target per regime: Down 25%, Base 40%, Up 85% of the account (SGOV and cash are not stocks).
+Stock target per regime: Down 25%, Base 50%, Up 85% of the account (SGOV and cash are not stocks).
 Scaler: sales at today's price that no stop forces (a "nowQty" part sale) move at most a third of the gap between
 today's stock share and the target per day. Limits above the price may cover more: they only fill into strength.
 Stop exits (a close under the stop) are never held back.
@@ -28,7 +28,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from preopen_plan import bars_from  # noqa: E402
 
-TARGET = {"down": 25, "base": 40, "up": 85}
+TARGET = {"down": 25, "base": 50, "up": 85}
 NEXT = {"down": ("20-day", 20), "base": ("200-day", 200)}
 CASH_LIKE = {"SGOV"}
 STEP = 1 / 3

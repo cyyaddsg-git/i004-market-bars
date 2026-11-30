@@ -96,7 +96,7 @@ A fifth tab, Record (YY's real Webull trades; Sim stays the paper account), open
 
 Evidence: QQQ, 42 sessions (29 Sep – 27 Nov). Selling at the open beat selling at the close by +0.37% on average (+0.52% on gap-down days over 1%). The time of day moves the price by under 1% on average; the losses came from selling everything in one day, plans that changed daily, and orders not placed.
 
-- Regime (`tools/desk_engine.py regime`): Down → Base after two QQQ closes above the 20-day; Base → Up after two above the 200-day; back down the same way. Stock target: Down 25%, Base 40%, Up 85% (SGOV and cash are not stocks).
+- Regime (`tools/desk_engine.py regime`): Down → Base after two QQQ closes above the 20-day; Base → Up after two above the 200-day; back down the same way. Stock target: Down 25%, Base 50% (raised from 40% on 1 Dec so the way back is not smaller than the way out; at Base JEPQ is switched into QQQ), Up 85% (SGOV and cash are not stocks).
 - Scaler: sales at today's price that no stop forces move at most a third of the gap to target per day; GTC limits above the price may cover more; a close under a stop is always a full exit.
 - Checker (`tools/desk_engine.py check`): runs before every publish; fails on unknown actions, limits under the price or over 15% away, missing GTC, stops moved down, unchecked or oversized buys, buys beyond cash, over target with nothing selling, a headline that says sell/buy when no order does, part sales over the day's step, and any order change not listed in `strategy.changes`.
 - Times: plan v1 at 21:40 SGT; one check at 23:30 SGT (changes only if a starter's check broke; otherwise silent or one "not placed yet" reminder); review at 07:08 SGT. Chat answers never change the Card.
