@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""The whole nightly plan as one program: data in, orders out. Same prices always give the same orders.
+
+    python tools/nightly.py IN_DIR OUT_JSON [--risk 0.5]
+
+IN_DIR (fetched by the 21:40 SGT task just before it runs this):
+    balance.json      get_account_balance            positions.json   get_account_positions
+    snapshots.json    get_stock_snapshot rows (extended hours) for every holding, QQQ and the setup candidates
+    bars/             get_stock_bars (daily, ~260) for every holding and QQQ
+    sbars/            get_stock_bars (daily, ~60) for the hunter's top 10 and the IPO watch
+    market.json       the Desk's market.json         prev.json        the Desk's current account.json
+Writes the Desk's account.json with every order decided. The task only adds the news, the reasons and the headline
+wording afterwards (strategy.reasons / risk), then runs `desk_engine.py check` before publishing.
+
+Layers (YY, 1 Dec):
+  Monthly  regime from QQQ (desk_engine.regime): Down 25% / Base 50% / Up 85% of the account in stocks.
+  Daily    holdings stay only while in their own uptrend and above their stop; new money goes only to the setups the
+           hunter finds (setups.find), sized by risk; in Base/Up, QQQ is bought toward the target.
+Speed: half of the gap to the target per day, both ways. Orders: half MARKET + half LIMIT (sell GTC a little higher,
+buy DAY a little lower); a close under a stop sells everything the next day. Nothing needs YY after 22:30 SGT.
+No account data is stored here: the numbers come in at run time and go to the private Desk only.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import setups as SU  # noqa: E402
+from desk_engine import NEXT, TARGET, regime  # noqa: E402
+from preopen_plan import atr, bars_from, live_price  # noqa: E402
+
+CASH_LIKE = {"SGOV"}
+
+
+def load(p, default=None):
+    try:
+        return json.load(open(p))
+    except (OSError, ValueError):
+        return default
+
+
+def r2(v):
+    return None if v is None else round(v, 4 if abs(v) < 1 else 2)
+
+
+def bars_dir(folder):
+    out = {}
+    if os.path.isdir(folder):
+        for f in sorted(os.listdir(folder)):
+            bars_from(load(os.path.join(folder, f), {}), out)
+    return out  # {sym: [(date, high, low, close)] oldest first}
+
+
+def plan(src):
+    bal = load(os.path.join(src, "balance.json"), {})
+    pos = load(os.path.join(src, "positions.json"), [])
+    snaps = {x["symbol"]: x for x in load(os.path.join(src, "snapshots.json"), []) if isinstance(x, dict) and x.get("symbol")}
+    prev = load(os.path.join(src, "prev.json"), {}) or {}
+    market = load(os.path.join(src, "market.json"), []) or []
+    B = bars_dir(os.path.join(src, "bars"))
+    pst = prev.get("strategy") or {}
+    prev_h = {h["s"]: h for h in prev.get("holdings", [])}
+    usd = next((a for a in bal.get("account_currency_assets", []) if a.get("currency") == "USD"), {})
+    cash = float(usd.get("cash_balance") or 0)
+
+    # Monthly layer: the regime.
+    q = B["QQQ"]
+    qc = [x[3] for x in q]
+    rg = regime(qc)
+    state = rg["state"]
+    qpre = live_price(snaps.get("QQQ"), qc[-1])
+    qmove = (qpre / qc[-1] - 1) * 100
+    bounce = qmove >= 1.0
+
+    # Holdings at tonight's prices.
+    H = []
+    for p in pos:
+        s, qty, avg = p["symbol"], float(p["quantity"]), float(p["cost_price"])
+        price = live_price(snaps.get(s), float(p["last_price"]))
+        H.append(dict(s=s, qty=int(qty) if qty == int(qty) else qty, avg=avg, last=r2(price), mv=round(qty * price, 2),
+                      pnl=round(qty * (price - avg), 2), pct=round((price / avg - 1) * 100, 2), group=(prev_h.get(s) or {}).get("group", "")))
+    net = sum(h["mv"] for h in H) + cash
+    stocks = lambda: sum(h["mv"] - h.get("_sold", 0) for h in H if h["s"] not in CASH_LIKE)
+    target = TARGET[state] / 100 * net
+    ipo = {i["s"]: i for i in pst.get("ipo") or []}
+    held_setups = pst.get("held_setups") or {}
+
+    def bounce_px(s, b, last):
+        a = atr(b) or last * 0.03
+        return r2(min(max(b[-1][3], last + 0.5 * a), last * 1.04))
+
+    def sell_lines(n, s, b, last, full_limit=False):
+        """Half MARKET + half LIMIT GTC at the bounce level (both LIMIT on a bounce day)."""
+        lim = bounce_px(s, b, last)
+        n1, n2 = n - n // 2, n // 2
+        if full_limit or bounce:
+            return f"Sell {n} LIMIT {lim} GTC", lim
+        return (f"Sell {n1} MARKET now (fills at the 22:30 open)" + (f" + Sell {n2} LIMIT {lim} GTC" if n2 else "")), lim
+
+    for h in H:
+        s = h["s"]
+        if s in CASH_LIKE:
+            h.update(act="Hold", tgt=None, stop=None, group="Cash", why=f"Cash parking at {h['last']}; holds until cash is needed for buys.")
+            continue
+        b = B.get(s) or []
+        old = prev_h.get(s) or {}
+        last = h["last"]
+        c = [x[3] for x in b]
+        s200 = sum(c[-200:]) / 200 if len(c) >= 200 else None
+        a = atr(b) if len(b) > 15 else last * 0.03
+        lo20 = min(x[2] for x in b[-20:]) if len(b) >= 20 else last * 0.9
+        stop = max([v for v in (old.get("stop"), r2(lo20 - 0.25 * a)) if v is not None]) if b else old.get("stop")
+        close = c[-1] if c else last
+        up = (close > ipo[s]["buy1"]) if s in ipo else (s200 is not None and close > s200)
+        line = f"{'its first-day close ' + str(ipo[s]['buy1']) if s in ipo else ('its 200-day ' + str(r2(s200)) if s200 else 'no 200-day')}"
+        if stop is not None and close < stop:
+            o, lim = sell_lines(int(h["qty"]), s, b, last)
+            h.update(act="Sell", tgt=lim, stop=stop, order=o, _sold=h["mv"], why=f"Closed {r2(close)} under its stop {stop}: full exit.")
+            continue
+        hs = held_setups.get(s)
+        if hs and close >= hs["tgt"] and not hs.get("half"):
+            n = int(h["qty"]) // 2
+            h.update(act="Trim", tgt=hs["tgt"], stop=stop, order=f"Sell {n} LIMIT {hs['tgt']} GTC", _sold=n * last,
+                     why=f"Reached its {hs['tgt']} target (2x risk): sell half, the rest follows its 10-day low.")
+            hs["half"] = True
+            continue
+        if not up:
+            n = math.ceil(h["qty"] / 2) if h["qty"] >= 2 else int(h["qty"])
+            o, lim = sell_lines(int(n), s, b, last)
+            rest = int(h["qty"]) - int(n)
+            h.update(act="Trim" if rest else "Sell", tgt=lim, stop=stop, nowQty=int(n) if rest else None, order=o + (f" (keep {rest}; next half tomorrow)" if rest else ""),
+                     _sold=n * last, why=f"{r2(close)}, under {line}: not in an uptrend, so it goes, half per day.")
+            continue
+        h.update(act="Hold", tgt=None, stop=stop, why=f"In its uptrend: closed {r2(close)} above {line}; stop {stop} (close-based).")
+
+    # Still above the regime target with only uptrend stocks left: trim the largest by half the excess.
+    excess = stocks() - target
+    if excess > 0.02 * net:
+        for h in sorted([h for h in H if h["s"] not in CASH_LIKE and h.get("act") == "Hold"], key=lambda h: -h["mv"]):
+            n = int(min(h["qty"], math.ceil(excess / 2 / h["last"])))
+            if n < 1:
+                continue
+            b = B.get(h["s"]) or []
+            o, lim = sell_lines(n, h["s"], b, h["last"], full_limit=True)
+            h.update(act="Trim", tgt=lim, nowQty=n, order=o, _sold=n * h["last"], why=h["why"] + f" Over the {TARGET[state]}% target: trim {n} into strength.")
+            break
+
+    # Daily layer: setups from the hunter, then QQQ in Base/Up.
+    held = {h["s"] for h in H}
+    sbars = SU.load_bars(os.path.join(src, "sbars"))
+    buys = []
+    if qmove > -1.5:
+        buys = SU.find(market, sbars, snaps, net, state, held, list(ipo.values()))
+    else:
+        buys = []
+    room = target - stocks()
+    if state in ("base", "up") and room > 0:
+        qa = atr(q) or qpre * 0.02
+        stop = r2(min(x[2] for x in q[-20:]) - 0.5 * qa)
+        amt = min(room / 2, 0.25 * net)
+        n = int(amt / qpre)
+        if n >= 2:
+            dip = r2(qc[-1] - 0.5 * qa)
+            buys.insert(0, {"s": "QQQ", "kind": "Index", "qty": n, "price": r2(qpre),
+                            "order": f"Buy {n - n // 2} MARKET now (fills at the 22:30 open) + Buy {n // 2} LIMIT {dip} DAY",
+                            "stop": stop, "tgt": None, "risk": round(n * (qpre - stop)),
+                            "why": f"{state.title()} market: QQQ toward the {TARGET[state]}% target, half the gap tonight.",
+                            "check": f"QQQ {r2(qpre)} before the open; regime {state}; stop {stop} close-based"})
+    spend = sum(b["qty"] * b["price"] for b in buys)
+    raised = sum(h.get("_sold", 0) for h in H if h.get("act") in ("Sell", "Trim"))
+    short = spend - cash - raised * 0.5   # count on only half of tonight's sales (limits may not fill)
+    sg = next((h for h in H if h["s"] == "SGOV"), None)
+    if short > 0 and sg:
+        n = int(min(sg["qty"], math.ceil(short / sg["last"])))
+        sg.update(act="Sell", tgt=None, order=f"Sell {n} MARKET now (fills at the 22:30 open)", why=f"Cash parking: sell {n} to pay for tonight's buys.")
+
+    # The Card's fields.
+    for h in H:
+        h.pop("_sold", None)
+        if h.get("nowQty") is None:
+            h.pop("nowQty", None)
+    H.sort(key=lambda h: -h["mv"])
+    lvl_lab, n_ = NEXT.get(state, ("200-day", 200))
+    lvl = rg["next"]["level"] if "next" in rg else rg["ma200"]
+    goal = {"sym": "QQQ", "title": {"down": "To Base", "base": "To Up", "up": "Up: stays above"}[state], "label": lvl_lab,
+            "level": lvl, "need": 2, "from": r2(min(x[2] for x in q[-20:])), "closes": [[x[0], r2(x[3])] for x in q[-10:]]}
+    changes = []
+    for h in H:
+        o, p = h.get("order") or h["act"], (prev_h.get(h["s"]) or {})
+        po = p.get("order") or p.get("act")
+        if po != o:
+            changes.append({"s": h["s"], "t": f"{po or 'none'} → {o}"})
+    prev_b = {b["s"] for b in pst.get("buys") or []}
+    for b in buys:
+        if b["s"] not in prev_b:
+            changes.append({"s": b["s"], "t": f"New {b['kind'].lower()} buy: {b['why']}"})
+    for s in prev_b - {b["s"] for b in buys} - held:
+        changes.append({"s": s, "t": "Buy dropped: its setup no longer holds tonight"})
+    for b in buys:
+        if b.get("tgt"):
+            held_setups.setdefault(b["s"], {"tgt": b["tgt"], "stop": b["stop"], "kind": b["kind"]})
+    ranked = [m["s"] for m in SU.strong(market)[:4]]
+    by = {m["s"]: m for m in market}
+    rebuy = [{"s": "QQQ", "level": lvl, "from": goal["from"], "price": r2(qpre), "note": "first", "first": True}] + [
+        {"s": s, "level": r2(by[s].get("hi52")), "from": r2(by[s].get("s50")), "price": r2(by[s].get("p"))} for s in ranked]
+    sells = [h for h in H if h.get("act") in ("Sell", "Trim")]
+    parts = []
+    if sells:
+        parts.append("sell " + ", ".join(h["s"] for h in sells[:2]))
+    if buys:
+        parts.append("buy " + ", ".join(b["s"] for b in buys[:2]))
+    headline = f"{state.title()} market: " + ("; ".join(parts) if parts else "hold, no new trades")
+    stocks_now = sum(h["mv"] for h in H if h["s"] not in CASH_LIKE)
+    import datetime, zoneinfo
+    today = datetime.datetime.now(zoneinfo.ZoneInfo("America/New_York"))
+    acc = dict(asof=today.strftime("%-d %b %Y, %H:%M ET") + " pre-market (Webull live)", planName=today.strftime("%a %-d %b"), planDay=q[-1][0], net=round(net, 2), mv=round(net - cash, 2), cash=round(cash, 2),
+               pnl=round(sum(h["pnl"] for h in H), 2), pnlPct=0, missing="", market=f"QQQ {r2(qpre)} ({qmove:+.1f}% vs close)",
+               accuracy=prev.get("accuracy", {}), holdings=H, base=None,
+               strategy=dict(asof=today.strftime("%-d %b"), ver=1, headline=headline[:90], regime={"state": state, "target": TARGET[state], "ma20": rg["ma20"], "ma200": rg["ma200"]},
+                             goal=goal, turn=f"QQQ closes above {lvl:.1f} two days in a row", reasons=[], risk="",
+                             buys=buys, ipo=list(ipo.values()), held_setups={k: v for k, v in held_setups.items() if k in held or k in {b['s'] for b in buys}},
+                             changes=changes, rebuy=rebuy, noRebuy=pst.get("noRebuy", ["BULL", "ORBS", "OPEN", "LIDR", "CHA", "PLTU"]),
+                             exposure={"now": round(stocks_now / net * 100, 1), "target": TARGET[state]}))
+    return acc
+
+
+def main():
+    if len(sys.argv) < 3:
+        print(__doc__)
+        sys.exit(2)
+    if "--risk" in sys.argv:  # e.g. --risk 0.5 while the hunter's backtest is not in yet (YY, 1 Dec)
+        k = float(sys.argv[sys.argv.index("--risk") + 1])
+        SU.RISK = {r: v * k for r, v in SU.RISK.items()}
+    acc = plan(sys.argv[1])
+    json.dump(acc, open(sys.argv[2], "w"))
+    st = acc["strategy"]
+    print(st["headline"])
+    for h in acc["holdings"]:
+        print(f"  {h['s']:6} {h['act']:5} {h.get('order') or ''}")
+    for b in st["buys"]:
+        print(f"  BUY {b['s']:6} {b['order']}  stop {b['stop']}")
+    for c in st["changes"]:
+        print(f"  changed {c['s']}: {c['t']}")
+
+
+if __name__ == "__main__":
+    main()

@@ -13,9 +13,8 @@ Regime (QQQ daily closes, each compared with that day's own averages; it changes
   Up   -> Base  two closes under the 200-day average
   Base -> Down  two closes under the 20-day average
 Stock target per regime: Down 25%, Base 50%, Up 85% of the account (SGOV and cash are not stocks).
-Scaler: sales at today's price that no stop forces (a "nowQty" part sale) move at most a third of the gap between
-today's stock share and the target per day. Limits above the price may cover more: they only fill into strength.
-Stop exits (a close under the stop) are never held back.
+Speed (YY, 1 Dec): buying and selling both move at most half of the gap between today's stock share and the target
+per day. Limits above the price may cover more: they only fill into strength. Stop exits are never held back.
 """
 from __future__ import annotations
 
@@ -31,7 +30,7 @@ from preopen_plan import bars_from  # noqa: E402
 TARGET = {"down": 25, "base": 50, "up": 85}
 NEXT = {"down": ("20-day", 20), "base": ("200-day", 200)}
 CASH_LIKE = {"SGOV"}
-STEP = 1 / 3
+STEP = 1 / 2
 
 
 def regime(closes: list[float]) -> dict:
@@ -139,7 +138,9 @@ def check(acc: dict, prev: dict | None = None) -> list[str]:
         if ex > tg + 5 and not sells:
             err.append(f"{ex}% in stocks is over the {tg}% target but nothing sells")
         cap = max(0.0, step(acc, tg)) * 1.25
-        part = sum(float(h.get("nowQty") or 0) * float(h.get("last") or 0) for h in H if h.get("act") == "Trim" or h.get("tgt") is not None)
+        # Only the MARKET part sells at today's price; LIMIT parts above the price fill only into strength.
+        part = sum(sum(int(n) for n in re.findall(r"Sell (\d+) MARKET", h.get("order") or "")) * float(h.get("last") or 0)
+                   for h in H if not (h.get("stop") is not None and "stop" in (h.get("why") or "") and "full exit" in (h.get("why") or "")))
         if part > cap + 1:
             err.append(f"part sales at today's price {part:,.0f} exceed today's step {cap:,.0f}: move the rest to a limit")
         if rg["state"] == "down" and any(not b.get("check") for b in buys):

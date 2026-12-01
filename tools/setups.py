@@ -131,7 +131,7 @@ def find(market, bars, snaps, net, regime, held=(), ipos=()):
         per = entry - stop
         if per <= 0:
             continue
-        qty = int(min(risk / per, CAP * net / entry))
+        qty = int(min(risk / per, CAP * net / max(entry, pre)))
         if qty < 2:
             continue
         h1, h2 = qty - qty // 2, qty // 2
