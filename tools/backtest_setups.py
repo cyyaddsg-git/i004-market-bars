@@ -69,8 +69,8 @@ def load(path):
     return by
 
 
-def run(bars_csv, out_json):
-    B = load(bars_csv)
+def sim(B, core):
+    B = dict(B)
     q = B.pop("QQQ")
     dates = [b["time"] for b in q]
     idx = {s: {b["time"]: i for i, b in enumerate(v)} for s, v in B.items()}
@@ -78,6 +78,7 @@ def run(bars_csv, out_json):
     equity, cash = 100000.0, 100000.0
     pos = {}          # s -> dict(qty, entry, stop, tgt, risk, kind, day, half_done, r_dollars)
     pending = []      # setups found tonight, entered tomorrow
+    qqq_qty, qqq_order = 0, 0   # the index core in Base/Up (full plan only)
     trades, curve = [], []
     qcl = [b["close"] for b in q]
 
@@ -109,6 +110,15 @@ def run(bars_csv, out_json):
             pos[s] = dict(qty=qty, entry=entry, stop=su["stop"], tgt=su["tgt"], kind=su["kind"], day=t, half=False,
                           risk=qty * max(entry - su["stop"], 0.01), regime=su["regime"], d=d)
         pending = []
+        if qqq_order:
+            o = q[t]["open"]
+            if qqq_order > 0:
+                n = min(qqq_order, int(cash / (o * (1 + COST))))
+                cash -= n * o * (1 + COST); qqq_qty += n
+            else:
+                n = min(-qqq_order, qqq_qty)
+                cash += n * o * (1 - COST); qqq_qty -= n
+            qqq_order = 0
         # 2. Exits during the day (target) and at the close (stop / trail / time) executed at the next open.
         for s in list(pos):
             p = pos[s]
@@ -135,7 +145,9 @@ def run(bars_csv, out_json):
                 p["exit_next"] = True
         # 3. Mark to market.
         held = sum(p["qty"] * (price(s, d) or p["entry"]) for s, p in pos.items())
-        equity = cash + held
+        qv = qqq_qty * qcl[t]
+        equity = cash + held + qv
+        held += qv
         curve.append((d, round(equity, 2), round(held / equity * 100, 1)))
         # 4. Tonight's plan: regime, strong list, setups for tomorrow.
         rg = regime(qcl[:t + 1])["state"] if t >= 202 else "down"
@@ -149,7 +161,13 @@ def run(bars_csv, out_json):
             market.append({"s": s, "p": v[i]["close"], "s20": sum(c[-20:]) / 20, "s50": sum(c[-50:]) / 50, "s200": sum(c) / 200,
                            "hi52": max(x["high"] for x in v[i - 251:i + 1]), "atr": a})
         ranked = S.strong(market)[:10]
-        room = TARGET[rg] / 100 * equity - held
+        if core:  # QQQ fills the regime target left after the setups, half the gap per night; none in a Down market
+            want = (TARGET[rg] / 100 * equity - (held - qv)) if rg in ("base", "up") else 0
+            want = max(0.0, min(want, 0.25 * equity if rg == "base" else want))
+            qqq_order = int((want - qv) / 2 / qcl[t]) if abs(want - qv) > 0.02 * equity else 0
+            if want == 0 and qqq_qty:
+                qqq_order = -qqq_qty
+        room = TARGET[rg] / 100 * equity - (held - qv)  # setups come first; the QQQ core shrinks to make room
         n_open = len(pos)
         for m in ranked:
             if n_open + len(pending) >= S.MAX_SETUPS[rg]:
@@ -203,15 +221,21 @@ def run(bars_csv, out_json):
            "months": {}, "trades": trades[-40:], "curve": curve[::5]}
     for d, e, _ in curve:
         res["months"][d[:7]] = e
-    json.dump(res, open(out_json, "w"))
-    print(json.dumps({k: v for k, v in res.items() if k not in ("trades", "curve", "months")}, indent=1))
-    ms = sorted(res["months"])
-    prev = 100000
-    line = []
-    for m in ms:
-        line.append(f"{m}:{(res['months'][m] / prev - 1) * 100:+.1f}%")
-        prev = res["months"][m]
-    print("monthly:", " ".join(line))
+    return res
+
+
+def run(bars_csv, out_json):
+    B = load(bars_csv)
+    out = {"hunter_only": sim(B, False), "full_plan": sim(B, True)}
+    json.dump(out, open(out_json, "w"))
+    for k, res in out.items():
+        print(k, json.dumps({x: v for x, v in res.items() if x not in ("trades", "curve", "months", "by_kind", "by_regime")}))
+        ms = sorted(res["months"])
+        prev, line = 100000, []
+        for m in ms:
+            line.append(f"{m}:{(res['months'][m] / prev - 1) * 100:+.1f}%")
+            prev = res["months"][m]
+        print("  monthly:", " ".join(line))
 
 
 if __name__ == "__main__":
