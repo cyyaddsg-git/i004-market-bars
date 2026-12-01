@@ -227,6 +227,14 @@ def sim(B, core):
 def run(bars_csv, out_json):
     B = load(bars_csv)
     out = {"hunter_only": sim(B, False), "full_plan": sim(B, True)}
+    # YY, 1 Dec: "can I double the risk to reach the goal in 5 months?" Same plan, bigger bets.
+    base_risk, base_cap, base_max = dict(S.RISK), S.CAP, dict(S.MAX_SETUPS)
+    S.RISK = {k: v * 2 for k, v in base_risk.items()}
+    S.CAP = 0.20
+    out["double_risk"] = sim(B, True)
+    S.MAX_SETUPS = {k: v + 2 for k, v in base_max.items()}
+    out["double_risk_more_setups"] = sim(B, True)
+    S.RISK, S.CAP, S.MAX_SETUPS = base_risk, base_cap, base_max
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
         print(k, json.dumps({x: v for x, v in res.items() if x not in ("trades", "curve", "months", "by_kind", "by_regime")}))
