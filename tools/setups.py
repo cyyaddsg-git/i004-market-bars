@@ -89,6 +89,8 @@ def detect(sym: str, b: list[dict], m: dict | None, ipo: dict | None):
     c = float(b[-1]["close"]); lo = float(b[-1]["low"]); a = atr(b) or c * 0.03
     if ipo:
         line = ipo["buy1"]
+        if len(b) < 11:  # at least 10 sessions after the first day before any buy (price discovery)
+            return None
         if c > line:
             return ("IPO", line, r2(c * 0.92), f"holding above its first-day close {line} ({(c / line - 1) * 100:.1f}% above)")
         return None

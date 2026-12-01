@@ -85,7 +85,11 @@ def plan(src):
                       pnl=round(qty * (price - avg), 2), pct=round((price / avg - 1) * 100, 2), group=(prev_h.get(s) or {}).get("group", "")))
     net = sum(h["mv"] for h in H) + cash
     stocks = lambda: sum(h["mv"] - h.get("_sold", 0) for h in H if h["s"] not in CASH_LIKE)
-    target = TARGET[state] / 100 * net
+    # Guard (YY's goal sheet, 1 Dec): the account 8% under its own high sizes as a Down market, whatever QQQ says.
+    peak = max(float(pst.get("peak") or 0), net)
+    guard = net < 0.92 * peak
+    size_state = "down" if guard else state
+    target = TARGET[size_state] / 100 * net
     ipo = {i["s"]: i for i in pst.get("ipo") or []}
     held_setups = pst.get("held_setups") or {}
 
@@ -106,6 +110,8 @@ def plan(src):
         if s in CASH_LIKE:
             h.update(act="Hold", tgt=None, stop=None, group="Cash", why=f"Cash parking at {h['last']}; holds until cash is needed for buys.")
             continue
+        if s == "QQQ":
+            continue  # the index core: sized by the regime target below, not by the stock rules
         b = B.get(s) or []
         old = prev_h.get(s) or {}
         last = h["last"]
@@ -149,17 +155,20 @@ def plan(src):
             continue
         h.update(act="Hold", tgt=None, stop=stop, why=f"In its uptrend: closed {r2(close)} above {line}; stop {stop} (close-based).")
 
-    # Still above the regime target with only uptrend stocks left: trim the largest by half the excess.
-    excess = stocks() - target
-    if excess > 0.02 * net:
-        for h in sorted([h for h in H if h["s"] not in CASH_LIKE and h.get("act") == "Hold"], key=lambda h: -h["mv"]):
-            n = int(min(h["qty"], math.ceil(excess / 2 / h["last"])))
-            if n < 1:
-                continue
-            b = B.get(h["s"]) or []
-            o, lim = sell_lines(n, h["s"], b, h["last"], full_limit=True)
-            h.update(act="Trim", tgt=lim, nowQty=n, order=o, _sold=n * h["last"], why=h["why"] + f" Over the {TARGET[state]}% target: trim {n} into strength.")
-            break
+    # No forced trims of stocks on a downgrade (as in the backtest): they leave by their own stops and trend rules.
+    # The QQQ core is what moves with the regime: it fills what the stocks leave, half the gap per night, and is sold
+    # outright when the market turns Down.
+    stocks_ex = lambda: sum(h["mv"] - h.get("_sold", 0) for h in H if h["s"] not in CASH_LIKE and h["s"] != "QQQ")
+    qh = next((h for h in H if h["s"] == "QQQ"), None)
+    qv = qh["mv"] if qh else 0.0
+    want_q = 0.0 if size_state == "down" else max(0.0, min(target - stocks_ex(), 0.25 * net if size_state == "base" else target))
+    if qh and qv > want_q + 0.02 * net:
+        n = int(qh["qty"]) if want_q == 0 else int(min(qh["qty"], math.ceil((qv - want_q) / 2 / qh["last"])))
+        o, lim = sell_lines(n, "QQQ", q, qh["last"])
+        qh.update(act="Sell" if n == qh["qty"] else "Trim", tgt=lim, stop=None, order=o, _sold=n * qh["last"],
+                  why=f"Index core above its {TARGET[size_state]}% share: {'all out in a Down market' if want_q == 0 else f'sell {n}, half the excess'}.")
+    elif qh:
+        qh.update(act="Hold", tgt=None, stop=None, why=f"Index core, sized by the {size_state.title()} market target.")
 
     # Daily layer: setups from the hunter, then QQQ in Base/Up.
     held = {h["s"] for h in H}
@@ -167,14 +176,16 @@ def plan(src):
     buys = []
     if qmove > -1.5:
         # Same limit as the backtest: new setups only fit in the room the regime target leaves after tonight's sales.
-        buys = SU.find(market, sbars, snaps, net, state, held, list(ipo.values()), room=max(0.0, target - stocks()))
+        buys = SU.find(market, sbars, snaps, net, size_state, held, list(ipo.values()), room=max(0.0, target - stocks_ex()))
     else:
         buys = []
-    room = target - stocks()
-    if state in ("base", "up") and room > 0:
+    setups_val = sum(b["qty"] * b["price"] for b in buys)
+    want_q = 0.0 if size_state == "down" else max(0.0, min(target - stocks_ex() - setups_val, 0.25 * net if size_state == "base" else target))
+    room = (want_q - (qv - (qh or {}).get("_sold", 0) if qh else 0.0))
+    if size_state in ("base", "up") and room > 0.02 * net:
         qa = atr(q) or qpre * 0.02
         stop = r2(min(x[2] for x in q[-20:]) - 0.5 * qa)
-        amt = min(room / 2, 0.25 * net)
+        amt = room / 2
         n = int(amt / qpre)
         if n >= 2:
             dip = r2(qc[-1] - 0.5 * qa)
@@ -233,7 +244,7 @@ def plan(src):
     acc = dict(asof=today.strftime("%-d %b %Y, %H:%M ET") + " pre-market (Webull live)", planName=today.strftime("%a %-d %b"), planDay=q[-1][0], net=round(net, 2), mv=round(net - cash, 2), cash=round(cash, 2),
                pnl=round(sum(h["pnl"] for h in H), 2), pnlPct=0, missing="", market=f"QQQ {r2(qpre)} ({qmove:+.1f}% vs close)",
                accuracy=prev.get("accuracy", {}), holdings=H, base=None,
-               strategy=dict(asof=today.strftime("%-d %b"), ver=1, headline=headline[:90], regime={"state": state, "target": TARGET[state], "ma20": rg["ma20"], "ma200": rg["ma200"]},
+               strategy=dict(asof=today.strftime("%-d %b"), ver=1, peak=round(peak, 2), guard=guard, headline=headline[:90], regime={"state": state, "target": TARGET[state], "ma20": rg["ma20"], "ma200": rg["ma200"]},
                              goal=goal, turn=f"QQQ closes above {lvl:.1f} two days in a row", reasons=[], risk="",
                              buys=buys, ipo=list(ipo.values()), held_setups={k: v for k, v in held_setups.items() if k in held or k in {b['s'] for b in buys}},
                              changes=changes, rebuy=rebuy, noRebuy=pst.get("noRebuy", ["BULL", "ORBS", "OPEN", "LIDR", "CHA", "PLTU"]),

@@ -69,7 +69,7 @@ def load(path):
     return by
 
 
-def sim(B, core):
+def sim(B, core, breakeven=False, guard=False):
     B = dict(B)
     q = B.pop("QQQ")
     dates = [b["time"] for b in q]
@@ -140,6 +140,8 @@ def sim(B, core):
                 p["pnl"] = p.get("pnl", 0) + n * (px - p["entry"])
                 p["qty"] -= n
                 p["half"] = True
+                if breakeven:  # the rest can no longer turn into a loss
+                    p["stop"] = max(p["stop"], p["entry"])
             lo10 = min(x["low"] for x in B[s][max(0, i - 10):i]) if i >= 10 else 0
             if bar["close"] < p["stop"] or (p["half"] and bar["close"] < lo10) or (not p["half"] and t - p["day"] >= 10):
                 p["exit_next"] = True
@@ -151,6 +153,9 @@ def sim(B, core):
         curve.append((d, round(equity, 2), round(held / equity * 100, 1)))
         # 4. Tonight's plan: regime, strong list, setups for tomorrow.
         rg = regime(qcl[:t + 1])["state"] if t >= 202 else "down"
+        peak_eq = max(locals().get("peak_eq", equity), equity)
+        if guard and equity < 0.92 * peak_eq:  # account 8% under its own high: Down sizes
+            rg = "down"
         market = []
         for s, v in B.items():
             i = idx[s].get(d)
@@ -235,6 +240,10 @@ def run(bars_csv, out_json):
     S.MAX_SETUPS = {k: v + 2 for k, v in base_max.items()}
     out["double_risk_more_setups"] = sim(B, True)
     S.RISK, S.CAP, S.MAX_SETUPS = base_risk, base_cap, base_max
+    # Reviewer's open items (2 Dec): breakeven stop after the 2R half-sale, and the -8% account guard.
+    out["breakeven"] = sim(B, True, breakeven=True)
+    out["guard"] = sim(B, True, guard=True)
+    out["breakeven_guard"] = sim(B, True, breakeven=True, guard=True)
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
         print(k, json.dumps({x: v for x, v in res.items() if x not in ("trades", "curve", "months", "by_kind", "by_regime")}))

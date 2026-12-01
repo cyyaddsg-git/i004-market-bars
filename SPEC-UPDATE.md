@@ -131,3 +131,11 @@ Record shows a "Plan buys" card above the sells: every buy the Card called for t
 ## Exit timing (2 Dec)
 
 The 200-day (medium layer) only marks a holding as one to exit. The short term decides when: falling (close under its 10-day average) → half per day, half MARKET + half LIMIT GTC; rising (close above its 10-day) → no sale at market, one GTC limit for all at the nearest resistance above (20-day, 50-day or 200-day, within 15%). A close back above its line → hold. Stops still exit on a close under them.
+
+## Reviewer items (2 Dec)
+
+- QQQ is the index core: sized by the regime target after the stocks (setups come first; QQQ shrinks to make room), sold outright in a Down market, never handled by the stock rules.
+- No forced trims of stocks on a downgrade, as in the backtest: they leave by their stops and trend rules.
+- Guard coded: the account 8% under its own high (strategy.peak) sizes as a Down market.
+- New listings: no buy before 10 sessions after the first day (ANT from 4 Dec), anchored to the first-day close.
+- Under test: breakeven stop after the 2R half-sale; the guard. Results in data/backtest_setups.json.
