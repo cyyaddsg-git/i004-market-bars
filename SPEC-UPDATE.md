@@ -127,3 +127,7 @@ Record shows a "Plan buys" card above the sells: every buy the Card called for t
 - Hunter alone: +7.9% (QQQ +30.1%), worst fall −11.3%, 120 trades, 58% won, +0.28× risk per trade, never above 39% in stocks.
 - Full plan (regime + QQQ core in Base/Up + hunter): +26.0%, worst fall −14.5%, 75% in stocks on average, 117 trades, 60% won. Best month +12.5% (May 2026), worst −8.9% (Jul 2026).
 - Decision: the nightly plan runs at full risk (1%, 2% in Up) from 2 Dec; results file: data/backtest_setups.json.
+
+## Exit timing (2 Dec)
+
+The 200-day (medium layer) only marks a holding as one to exit. The short term decides when: falling (close under its 10-day average) → half per day, half MARKET + half LIMIT GTC; rising (close above its 10-day) → no sale at market, one GTC limit for all at the nearest resistance above (20-day, 50-day or 200-day, within 15%). A close back above its line → hold. Stops still exit on a close under them.

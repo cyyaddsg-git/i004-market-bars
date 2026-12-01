@@ -128,12 +128,24 @@ def plan(src):
                      why=f"Reached its {hs['tgt']} target (2x risk): sell half, the rest follows its 10-day low.")
             hs["half"] = True
             continue
+        # The 200-day (medium) only marks a stock as one to exit; the short term decides when (YY, 2 Dec: "medium analysis
+        # is not supposed to be the sole reason for a daily order"). Short term rising (close above its 10-day average):
+        # no sale at market, one GTC limit at the nearest resistance above, so it exits into strength or recovers.
+        s10 = sum(c[-10:]) / 10 if len(c) >= 10 else close
+        if not up and close >= s10:
+            res = sorted(v for v in (sum(c[-20:]) / 20 if len(c) >= 20 else None, sum(c[-50:]) / 50 if len(c) >= 50 else None, s200)
+                         if v and close * 1.01 < v <= close * 1.15)
+            lim = r2(res[0]) if res else bounce_px(s, b, last)
+            h.update(act="Sell", tgt=lim, stop=stop, order=f"Sell {int(h['qty'])} LIMIT {lim} GTC",
+                     why=f"{r2(close)}, under {line} but rising short term (above its 10-day {r2(s10)}): no sale at market; "
+                         f"a GTC limit at {lim} sells into strength. Back above {line} on a close → hold.")
+            continue
         if not up:
             n = math.ceil(h["qty"] / 2) if h["qty"] >= 2 else int(h["qty"])
             o, lim = sell_lines(int(n), s, b, last)
             rest = int(h["qty"]) - int(n)
             h.update(act="Trim" if rest else "Sell", tgt=lim, stop=stop, nowQty=int(n) if rest else None, order=o + (f" (keep {rest}; next half tomorrow)" if rest else ""),
-                     _sold=n * last, why=f"{r2(close)}, under {line}: not in an uptrend, so it goes, half per day.")
+                     _sold=n * last, why=f"{r2(close)}, under {line} and falling short term (under its 10-day {r2(s10)}): it goes, half per day.")
             continue
         h.update(act="Hold", tgt=None, stop=stop, why=f"In its uptrend: closed {r2(close)} above {line}; stop {stop} (close-based).")
 
