@@ -104,6 +104,37 @@ def detect(sym: str, b: list[dict], m: dict | None, ipo: dict | None):
     return None
 
 
+def detect_rebound(sym: str, b: list[dict]):
+    """Rebound (YY, 2 Dec: "buy the rebound after a sharp drop"): a stock that fell 20%+ from its 20-day high to a new
+    20-day low within the last 3 sessions, then today closes above yesterday's high on an up day (a reversal).
+    Returns (kind, level, stop, why, target) or None. Target = the 20-day average (where rebounds usually stall);
+    stop = today's low - 0.25 ATR, close-based."""
+    if len(b) < 25:
+        return None
+    t, y = b[-1], b[-2]
+    c, o = float(t["close"]), float(t["open"])
+    hi20 = max(float(x["high"]) for x in b[-21:-1])
+    lo3 = min(float(x["low"]) for x in b[-3:])
+    lo20 = min(float(x["low"]) for x in b[-20:])
+    if lo3 > lo20 or lo3 > hi20 * 0.80:
+        return None
+    if not (c > float(y["high"]) and c > o):
+        return None
+    a = atr(b) or c * 0.03
+    tgt = sum(float(x["close"]) for x in b[-20:]) / 20
+    if tgt < c * 1.03:
+        return None
+    stop = r2(float(t["low"]) - 0.25 * a)
+    return ("Rebound", c, stop, f"fell {(1 - lo3 / hi20) * 100:.0f}% from its 20-day high, then closed {r2(c)} above yesterday's high", r2(tgt))
+
+
+def rebound_rank(market: list[dict], n=10) -> list[str]:
+    """Candidates for a rebound: liquid stocks far under their 52-week high that rose today, biggest rise first."""
+    out = [m for m in market if (m.get("p") or 0) >= 20 and m.get("hi52") and m["p"] < 0.85 * m["hi52"] and (m.get("ch") or 0) > 0
+           and not (PREF.match(m["s"]) and m["s"] not in ("GOOGL", "FOXA", "NWSA"))]
+    return [m["s"] for m in sorted(out, key=lambda m: -(m.get("ch") or 0))[:n]]
+
+
 def find(market, bars, snaps, net, regime, held=(), ipos=(), room=None):
     by = {m["s"]: m for m in market}
     ranked = strong(market)

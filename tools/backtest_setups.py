@@ -69,7 +69,7 @@ def load(path):
     return by
 
 
-def sim(B, core, breakeven=False, guard=False):
+def sim(B, core, breakeven=False, guard=False, rebound=False):
     B = dict(B)
     q = B.pop("QQQ")
     dates = [b["time"] for b in q]
@@ -133,7 +133,14 @@ def sim(B, core, breakeven=False, guard=False):
                 trades.append(dict(s=s, kind=p["kind"], regime=p["regime"], d=p["d"], out=d, r=p["pnl"] / p["risk"], pnl=p["pnl"], days=t - p["day"]))
                 del pos[s]
                 continue
-            if not p["half"] and bar["high"] >= p["tgt"] and p["qty"] >= 2:
+            if p["kind"] == "Rebound" and bar["high"] >= p["tgt"]:
+                px = max(p["tgt"], bar["open"]) * (1 - COST)
+                cash += p["qty"] * px
+                p["pnl"] = p.get("pnl", 0) + p["qty"] * (px - p["entry"])
+                trades.append(dict(s=s, kind=p["kind"], regime=p["regime"], d=p["d"], out=d, r=p["pnl"] / p["risk"], pnl=p["pnl"], days=t - p["day"]))
+                del pos[s]
+                continue
+            if p["kind"] != "Rebound" and not p["half"] and bar["high"] >= p["tgt"] and p["qty"] >= 2:
                 n = p["qty"] // 2
                 px = max(p["tgt"], bar["open"]) * (1 - COST)
                 cash += n * px
@@ -143,7 +150,7 @@ def sim(B, core, breakeven=False, guard=False):
                 if breakeven:  # the rest can no longer turn into a loss
                     p["stop"] = max(p["stop"], p["entry"])
             lo10 = min(x["low"] for x in B[s][max(0, i - 10):i]) if i >= 10 else 0
-            if bar["close"] < p["stop"] or (p["half"] and bar["close"] < lo10) or (not p["half"] and t - p["day"] >= 10):
+            if bar["close"] < p["stop"] or (p["half"] and bar["close"] < lo10) or (not p["half"] and t - p["day"] >= (7 if p["kind"] == "Rebound" else 10)):
                 p["exit_next"] = True
         # 3. Mark to market.
         held = sum(p["qty"] * (price(s, d) or p["entry"]) for s, p in pos.items())
@@ -198,6 +205,33 @@ def sim(B, core, breakeven=False, guard=False):
                 continue
             room -= qty * entry
             pending.append(dict(s=s, kind=kind, qty=qty, stop=stop, tgt=S.r2(entry + 2 * per), dip=dip, close=close, regime=rg))
+        if rebound:
+            cands = []
+            for k, v in B.items():
+                i = idx[k].get(d)
+                if i is None or i < 25 or k in pos or any(x["s"] == k for x in pending):
+                    continue
+                if v[i]["close"] < 20:
+                    continue
+                det = S.detect_rebound(k, v[i - 59:i + 1] if i >= 59 else v[:i + 1])
+                if det:
+                    cands.append((k, det, v[i]))
+            cands.sort(key=lambda z: z[1][2] / z[1][1])  # deepest-looking first: tightest stop relative to price last
+            for k, (kind, level, stop, why, tgt), bar in cands:
+                if n_open + len(pending) >= S.MAX_SETUPS[rg]:
+                    break
+                close = bar["close"]
+                a = S.atr(B[k][idx[k][d] - 15:idx[k][d] + 1]) or close * 0.03
+                dip = S.r2(close - 0.5 * a)
+                entry = (close + dip) / 2
+                per = entry - stop
+                if per <= 0 or tgt <= entry:
+                    continue
+                qty = int(min(S.RISK[rg] * equity / per, S.CAP * equity / entry, max(room, 0) / entry))
+                if qty < 2:
+                    continue
+                room -= qty * entry
+                pending.append(dict(s=k, kind=kind, qty=qty, stop=stop, tgt=tgt, dip=dip, close=close, regime=rg))
     # Results.
     end_q, start_q = qcl[-1], qcl[start - 1]
     eq = [e for _, e, _ in curve]
@@ -244,6 +278,9 @@ def run(bars_csv, out_json):
     out["breakeven"] = sim(B, True, breakeven=True)
     out["guard"] = sim(B, True, guard=True)
     out["breakeven_guard"] = sim(B, True, breakeven=True, guard=True)
+    # YY, 2 Dec: "will the model buy the rebound after a sharp drop?" Same plan plus Rebound setups.
+    out["rebound"] = sim(B, True, breakeven=True, rebound=True)
+    out["rebound_only"] = sim(B, False, breakeven=True, rebound=True)
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
         print(k, json.dumps({x: v for x, v in res.items() if x not in ("trades", "curve", "months", "by_kind", "by_regime")}))
