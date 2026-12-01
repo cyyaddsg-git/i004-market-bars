@@ -1,0 +1,26 @@
+name: backtest setup hunter
+# Runs the 2-year backtest of tools/setups.py on real daily bars. GitHub runners can reach Yahoo; the Claude
+# sandbox cannot. Starts on a push that changes the backtest or the hunter, or by hand.
+on:
+  push:
+    paths: ["tools/backtest_setups.py", "tools/setups.py", ".github/workflows/backtest.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: backtest, cancel-in-progress: true }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: python tools/backtest_setups.py fetch /tmp/bars.csv
+      - run: python tools/backtest_setups.py run /tmp/bars.csv data/backtest_setups.json
+      - run: |
+          git config user.name  "i004-bot"
+          git config user.email "i004-bot@users.noreply.github.com"
+          git add data/backtest_setups.json
+          git diff --staged --quiet || git commit -m "backtest: setup hunter $(date -u +%Y-%m-%d)"
+          git pull --rebase --autostash || true
+          git push

@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Backtest of the daily setup hunter (tools/setups.py) over the last 2 years, with the regime limits on top.
+
+    python tools/backtest_setups.py fetch OUT_CSV        download ~5 years of daily bars for docs/h/index.json + QQQ (GitHub runner only:
+                                                         finance hosts are blocked in the Claude sandbox)
+    python tools/backtest_setups.py run BARS_CSV OUT_JSON
+
+Replays every session of the last 504 (two years) exactly as the nightly plan would: after each close, rank the strong
+stocks, look for Breakout / Pullback setups in the top 10 with tools/setups.py's own rules, and enter the next day
+(half at the open, half on a dip limit that fills only if the day's low reaches it). Exits: a close under the stop
+sells at the next open; the target (2x risk) sells half; the rest trails the 10-day low; 10 sessions without the
+target sells. Size: 1% of equity at risk (2% in an Up market), max 10% per stock, setups capped per regime (2/3/4) and
+total stock exposure capped by the regime target (25/50/85%). Costs: 0.05% per side. New listings are not tested
+(their history is too short). A $100,000 paper account; no real account data is used or written.
+"""
+from __future__ import annotations
+
+import csv
+import datetime
+import json
+import os
+import statistics as st
+import sys
+import time
+import urllib.request
+import zoneinfo
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import setups as S  # noqa: E402
+from desk_engine import TARGET, regime  # noqa: E402
+
+ET = zoneinfo.ZoneInfo("America/New_York")
+COST = 0.0005
+DAYS = 504
+
+
+def fetch(out):
+    syms = json.load(open(os.path.join(os.path.dirname(HERE), "docs", "h", "index.json")))["symbols"] + ["QQQ"]
+    rows = []
+    for s in syms:
+        try:
+            u = f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?interval=1d&range=5y"
+            d = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30))
+            r = d["chart"]["result"][0]
+            q = r["indicators"]["quote"][0]
+            for i, t in enumerate(r.get("timestamp") or []):
+                o, h, l, c, v = q["open"][i], q["high"][i], q["low"][i], q["close"][i], q["volume"][i]
+                if None in (o, h, l, c):
+                    continue
+                rows.append([str(datetime.datetime.fromtimestamp(t, ET).date()), s, o, h, l, c, v or 0])
+        except Exception as e:  # a missing symbol is reported, never faked
+            print(f"::warning::{s} {e}")
+        time.sleep(0.4)
+    with open(out, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["date", "s", "open", "high", "low", "close", "volume"])
+        w.writerows(rows)
+    print("rows", len(rows), "symbols", len({r[1] for r in rows}))
+
+
+def load(path):
+    by = {}
+    for r in csv.DictReader(open(path)):
+        by.setdefault(r["s"], []).append({"time": r["date"], "open": float(r["open"]), "high": float(r["high"]),
+                                          "low": float(r["low"]), "close": float(r["close"]), "volume": float(r["volume"])})
+    for s in by:
+        by[s].sort(key=lambda b: b["time"])
+    return by
+
+
+def run(bars_csv, out_json):
+    B = load(bars_csv)
+    q = B.pop("QQQ")
+    dates = [b["time"] for b in q]
+    idx = {s: {b["time"]: i for i, b in enumerate(v)} for s, v in B.items()}
+    start = len(dates) - DAYS
+    equity, cash = 100000.0, 100000.0
+    pos = {}          # s -> dict(qty, entry, stop, tgt, risk, kind, day, half_done, r_dollars)
+    pending = []      # setups found tonight, entered tomorrow
+    trades, curve = [], []
+    qcl = [b["close"] for b in q]
+
+    def price(s, d, k="close"):
+        i = idx[s].get(d)
+        return None if i is None else B[s][i][k]
+
+    for t in range(start, len(dates)):
+        d = dates[t]
+        # 1. Entries from last night's setups (open, then the dip limit).
+        for su in pending:
+            s = su["s"]
+            i = idx[s].get(d)
+            if i is None or s in pos:
+                continue
+            bar = B[s][i]
+            if bar["open"] > su["close"] * 1.08 or bar["open"] <= su["stop"]:
+                continue
+            h1, h2 = su["qty"] - su["qty"] // 2, su["qty"] // 2
+            fills = [(h1, bar["open"])]
+            if bar["low"] <= su["dip"]:
+                fills.append((h2, min(su["dip"], bar["open"])))
+            qty = sum(n for n, _ in fills)
+            cost = sum(n * p for n, p in fills) * (1 + COST)
+            if qty < 1 or cost > cash:
+                continue
+            cash -= cost
+            entry = cost / qty
+            pos[s] = dict(qty=qty, entry=entry, stop=su["stop"], tgt=su["tgt"], kind=su["kind"], day=t, half=False,
+                          risk=qty * max(entry - su["stop"], 0.01), regime=su["regime"], d=d)
+        pending = []
+        # 2. Exits during the day (target) and at the close (stop / trail / time) executed at the next open.
+        for s in list(pos):
+            p = pos[s]
+            i = idx[s].get(d)
+            if i is None:
+                continue
+            bar = B[s][i]
+            if p.get("exit_next"):
+                px = bar["open"] * (1 - COST)
+                cash += p["qty"] * px
+                p["pnl"] = p.get("pnl", 0) + p["qty"] * (px - p["entry"])
+                trades.append(dict(s=s, kind=p["kind"], regime=p["regime"], d=p["d"], out=d, r=p["pnl"] / p["risk"], pnl=p["pnl"], days=t - p["day"]))
+                del pos[s]
+                continue
+            if not p["half"] and bar["high"] >= p["tgt"] and p["qty"] >= 2:
+                n = p["qty"] // 2
+                px = max(p["tgt"], bar["open"]) * (1 - COST)
+                cash += n * px
+                p["pnl"] = p.get("pnl", 0) + n * (px - p["entry"])
+                p["qty"] -= n
+                p["half"] = True
+            lo10 = min(x["low"] for x in B[s][max(0, i - 10):i]) if i >= 10 else 0
+            if bar["close"] < p["stop"] or (p["half"] and bar["close"] < lo10) or (not p["half"] and t - p["day"] >= 10):
+                p["exit_next"] = True
+        # 3. Mark to market.
+        held = sum(p["qty"] * (price(s, d) or p["entry"]) for s, p in pos.items())
+        equity = cash + held
+        curve.append((d, round(equity, 2), round(held / equity * 100, 1)))
+        # 4. Tonight's plan: regime, strong list, setups for tomorrow.
+        rg = regime(qcl[:t + 1])["state"] if t >= 202 else "down"
+        market = []
+        for s, v in B.items():
+            i = idx[s].get(d)
+            if i is None or i < 252:
+                continue
+            c = [x["close"] for x in v[i - 199:i + 1]]
+            a = S.atr(v[i - 15:i + 1])
+            market.append({"s": s, "p": v[i]["close"], "s20": sum(c[-20:]) / 20, "s50": sum(c[-50:]) / 50, "s200": sum(c) / 200,
+                           "hi52": max(x["high"] for x in v[i - 251:i + 1]), "atr": a})
+        ranked = S.strong(market)[:10]
+        room = TARGET[rg] / 100 * equity - held
+        n_open = len(pos)
+        for m in ranked:
+            if n_open + len(pending) >= S.MAX_SETUPS[rg]:
+                break
+            s = m["s"]
+            if s in pos:
+                continue
+            i = idx[s][d]
+            hist = B[s][i - 59:i + 1]
+            det = S.detect(s, hist, m, None)
+            if not det:
+                continue
+            kind, level, stop, why = det
+            close = hist[-1]["close"]
+            a = S.atr(hist) or close * 0.03
+            dip = S.r2(max(level, close - 0.5 * a))
+            entry = (close + dip) / 2
+            per = entry - stop
+            if per <= 0:
+                continue
+            qty = int(min(S.RISK[rg] * equity / per, S.CAP * equity / entry, max(room, 0) / entry))
+            if qty < 2:
+                continue
+            room -= qty * entry
+            pending.append(dict(s=s, kind=kind, qty=qty, stop=stop, tgt=S.r2(entry + 2 * per), dip=dip, close=close, regime=rg))
+    # Results.
+    end_q, start_q = qcl[-1], qcl[start - 1]
+    eq = [e for _, e, _ in curve]
+    peak, mdd = eq[0], 0.0
+    for e in eq:
+        peak = max(peak, e)
+        mdd = min(mdd, e / peak - 1)
+    streak = worst = 0
+    for tr in trades:
+        streak = streak + 1 if tr["pnl"] < 0 else 0
+        worst = max(worst, streak)
+
+    def summ(ts):
+        if not ts:
+            return {"n": 0}
+        w = [x for x in ts if x["pnl"] > 0]
+        return {"n": len(ts), "win": round(len(w) / len(ts) * 100), "avg_r": round(st.mean(x["r"] for x in ts), 2),
+                "best_r": round(max(x["r"] for x in ts), 1), "worst_r": round(min(x["r"] for x in ts), 1),
+                "pnl": round(sum(x["pnl"] for x in ts)), "avg_days": round(st.mean(x["days"] for x in ts), 1)}
+    res = {"from": dates[start], "to": dates[-1], "start": 100000, "end": round(eq[-1]),
+           "return_pct": round((eq[-1] / 100000 - 1) * 100, 1), "qqq_pct": round((end_q / start_q - 1) * 100, 1),
+           "max_drop_pct": round(mdd * 100, 1), "avg_in_stocks_pct": round(st.mean(x for _, _, x in curve), 1),
+           "worst_losing_streak": worst, "all": summ(trades),
+           "by_kind": {k: summ([x for x in trades if x["kind"] == k]) for k in ("Breakout", "Pullback")},
+           "by_regime": {k: summ([x for x in trades if x["regime"] == k]) for k in ("down", "base", "up")},
+           "months": {}, "trades": trades[-40:], "curve": curve[::5]}
+    for d, e, _ in curve:
+        res["months"][d[:7]] = e
+    json.dump(res, open(out_json, "w"))
+    print(json.dumps({k: v for k, v in res.items() if k not in ("trades", "curve", "months")}, indent=1))
+    ms = sorted(res["months"])
+    prev = 100000
+    line = []
+    for m in ms:
+        line.append(f"{m}:{(res['months'][m] / prev - 1) * 100:+.1f}%")
+        prev = res["months"][m]
+    print("monthly:", " ".join(line))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) >= 3 and sys.argv[1] == "fetch":
+        fetch(sys.argv[2])
+    elif len(sys.argv) >= 4 and sys.argv[1] == "run":
+        run(sys.argv[2], sys.argv[3])
+    else:
+        print(__doc__)
+        sys.exit(2)
