@@ -121,3 +121,9 @@ Record shows a "Plan buys" card above the sells: every buy the Card called for t
 
 - Monthly layer: how much risk (regime Down/Base/Up, the $9k goal tracked monthly, the 6-month outlook on Market from `tools/outlook.py`: each past year since 2011 replayed from the last month-end close, middle line and middle-half band, regime levels dashed).
 - Daily layer (the order cards): `tools/setups.py` ranks the Desk's 284-stock list by strength (own uptrend: above 50-day and 200-day; distance above the 50-day plus closeness to the 52-week high), fetches bars for the top 10 plus new listings, and finds setups: Breakout (close above the prior 20-day high on 1.5x volume), Pullback (back at the 20-day in an uptrend), IPO (above its first-day close). Each: half MARKET + half LIMIT DAY, close-based stop, target 2x risk, size = 1% risk (2% in Up), max 10% per stock, Down 2 / Base 3 / Up 4 setups. Skips a stock up over 8% before the open. Replaces the META starter and IPO special rules.
+
+## Backtest (1 Dec, GitHub runner, 25 Nov 2024 – 30 Nov 2026, $100k paper)
+
+- Hunter alone: +7.9% (QQQ +30.1%), worst fall −11.3%, 120 trades, 58% won, +0.28× risk per trade, never above 39% in stocks.
+- Full plan (regime + QQQ core in Base/Up + hunter): +26.0%, worst fall −14.5%, 75% in stocks on average, 117 trades, 60% won. Best month +12.5% (May 2026), worst −8.9% (Jul 2026).
+- Decision: the nightly plan runs at full risk (1%, 2% in Up) from 2 Dec; results file: data/backtest_setups.json.
