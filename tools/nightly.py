@@ -34,6 +34,7 @@ from desk_engine import NEXT, TARGET, regime  # noqa: E402
 from preopen_plan import atr, bars_from, live_price  # noqa: E402
 
 CASH_LIKE = {"SGOV"}
+GUARD = False
 
 
 def load(p, default=None):
@@ -87,7 +88,9 @@ def plan(src):
     stocks = lambda: sum(h["mv"] - h.get("_sold", 0) for h in H if h["s"] not in CASH_LIKE)
     # Guard (YY's goal sheet, 1 Dec): the account 8% under its own high sizes as a Down market, whatever QQQ says.
     peak = max(float(pst.get("peak") or 0), net)
-    guard = net < 0.92 * peak
+    # Backtest 2 Dec: the guard cost 7 points of return (+22.1% vs +29.0%) to save 1 point of worst fall (-11.7% vs
+    # -12.8%), so it is off; the peak is still tracked and shown.
+    guard = GUARD and net < 0.92 * peak
     size_state = "down" if guard else state
     target = TARGET[size_state] / 100 * net
     ipo = {i["s"]: i for i in pst.get("ipo") or []}
@@ -120,6 +123,8 @@ def plan(src):
         a = atr(b) if len(b) > 15 else last * 0.03
         lo20 = min(x[2] for x in b[-20:]) if len(b) >= 20 else last * 0.9
         stop = max([v for v in (old.get("stop"), r2(lo20 - 0.25 * a)) if v is not None]) if b else old.get("stop")
+        if (held_setups.get(s) or {}).get("half") and stop is not None:
+            stop = max(stop, r2(h["avg"]))  # after the 2R half-sale the rest can no longer turn into a loss
         close = c[-1] if c else last
         up = (close > ipo[s]["buy1"]) if s in ipo else (s200 is not None and close > s200)
         line = f"{'its first-day close ' + str(ipo[s]['buy1']) if s in ipo else ('its 200-day ' + str(r2(s200)) if s200 else 'no 200-day')}"

@@ -138,4 +138,4 @@ The 200-day (medium layer) only marks a holding as one to exit. The short term d
 - No forced trims of stocks on a downgrade, as in the backtest: they leave by their stops and trend rules.
 - Guard coded: the account 8% under its own high (strategy.peak) sizes as a Down market.
 - New listings: no buy before 10 sessions after the first day (ANT from 4 Dec), anchored to the first-day close.
-- Under test: breakeven stop after the 2R half-sale; the guard. Results in data/backtest_setups.json.
+- Tested (2y): breakeven after 2R +29.1% vs +29.0%, same worst fall: adopted. Guard +22.1% vs +29.0%, worst fall −11.7% vs −12.8%: off (costs more than it saves). Double risk now +76.5%, worst fall −13.7%.
