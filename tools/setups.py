@@ -2,7 +2,8 @@
 """Daily setup hunter for the private i004 Desk: finds the few stocks set up for a big short move, with the exact orders.
 
     python tools/setups.py rank MARKET_JSON [N]
-        Strongest N names (default 10) from the Desk's market.json, as symbols, one per line: fetch their daily bars.
+        Strongest N names (default 10) from the Desk's market.json, then up to N rebound candidates (far under their
+        52-week high, up today), as symbols, one per line: fetch their daily bars.
     python tools/setups.py find MARKET_JSON BARS_DIR SNAPSHOTS_JSON --net NET --regime down|base|up
                            [--held SYM,SYM] [--ipo IPO_JSON]
         Setups for tonight as JSON (a list of strategy.buys entries), strongest first.
@@ -178,6 +179,39 @@ def find(market, bars, snaps, net, regime, held=(), ipos=(), room=None):
                     "check": f"{s} {r2(pre)} before the open (closed {r2(close)}); stop {stop} close-based; target {tgt} (2x risk); risk ${qty * per:,.0f}"})
         if len(out) >= MAX_SETUPS[regime]:
             break
+    # Rebounds (backtest 2 Dec: 44 trades, 65% won, +0.45x risk each; full plan +40.2% vs +28.3%): any stock with bars
+    # in the folder that shows a sharp drop and a reversal day, while slots and room remain. Whole position exits at the
+    # 20-day average (tgt); 7 sessions without it, sell.
+    for s, b in bars.items():
+        if len(out) >= MAX_SETUPS[regime]:
+            break
+        if s in held or any(o["s"] == s for o in out) or float(b[-1]["close"]) < 20:
+            continue
+        d = detect_rebound(s, b)
+        if not d:
+            continue
+        kind, level, stop, why, tgt = d
+        q = snaps.get(s) or {}
+        close = float(b[-1]["close"])
+        pre = float(q.get("extend_hour_last_price") or q.get("price") or close)
+        if pre > close * 1.08 or pre <= stop or pre >= tgt:
+            continue
+        a = atr(b) or close * 0.03
+        dip = r2(close - 0.5 * a)
+        entry = (pre + dip) / 2
+        per = entry - stop
+        if per <= 0:
+            continue
+        qty = int(min(RISK[regime] * net / per, CAP * net / max(entry, pre), (room if room is not None else 1e18) / max(entry, pre)))
+        if qty < 2:
+            continue
+        if room is not None:
+            room -= qty * max(entry, pre)
+        h1, h2 = qty - qty // 2, qty // 2
+        out.append({"s": s, "kind": kind, "qty": qty, "price": r2(pre),
+                    "order": f"Buy {h1} MARKET now (fills at the 22:30 open) + Buy {h2} LIMIT {dip} DAY",
+                    "stop": stop, "tgt": tgt, "risk": round(qty * per), "why": f"Rebound: {why}; aims for its 20-day average {tgt}.",
+                    "check": f"{s} {r2(pre)} before the open (closed {r2(close)}); stop {stop} close-based; target {tgt} (sell all); risk ${qty * per:,.0f}"})
     return out
 
 
@@ -185,8 +219,10 @@ def main():
     a = sys.argv[1:]
     if len(a) >= 2 and a[0] == "rank":
         n = int(a[2]) if len(a) > 2 else 10
-        for m in strong(json.load(open(a[1])))[:n]:
-            print(m["s"])
+        mk = json.load(open(a[1]))
+        top = [m["s"] for m in strong(mk)[:n]]
+        for x in top + [x for x in rebound_rank(mk, n) if x not in top]:
+            print(x)
         return
     if len(a) >= 4 and a[0] == "find":
         market, bars = json.load(open(a[1])), load_bars(a[2])

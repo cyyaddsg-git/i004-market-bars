@@ -139,3 +139,7 @@ The 200-day (medium layer) only marks a holding as one to exit. The short term d
 - Guard coded: the account 8% under its own high (strategy.peak) sizes as a Down market.
 - New listings: no buy before 10 sessions after the first day (ANT from 4 Dec), anchored to the first-day close.
 - Tested (2y): breakeven after 2R +29.1% vs +29.0%, same worst fall: adopted. Guard +22.1% vs +29.0%, worst fall −11.7% vs −12.8%: off (costs more than it saves). Double risk now +76.5%, worst fall −13.7%.
+
+## Rebound setup (2 Dec)
+
+A stock that fell 20%+ from its 20-day high to a new 20-day low within 3 sessions, then closes above the previous day's high on an up day. Buy half MARKET + half LIMIT DAY; stop under the reversal day's low (close-based); sell all at the 20-day average (GTC); 7 sessions without it → sell. Exempt from the uptrend rules. Candidates: far under their 52-week high and up today (setups.py rank). Backtest 2y: 44 rebound trades, 65% won, +0.45× risk each; full plan +40.2% (vs +28.3%), worst fall −14.7% (vs −13.3%), worst month −10.1% (vs −8.9%). On MU in Nov it fired twice: 23 Nov (−1× risk) and 27 Nov (+0.7×).

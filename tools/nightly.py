@@ -133,6 +133,15 @@ def plan(src):
             h.update(act="Sell", tgt=lim, stop=stop, order=o, _sold=h["mv"], why=f"Closed {r2(close)} under its stop {stop}: full exit.")
             continue
         hs = held_setups.get(s)
+        if hs and hs.get("kind") == "Rebound":  # its own exits, not the trend rules: target, stop, 7 sessions
+            days = sum(1 for x in b if x[0] > hs.get("d", "9999"))
+            if days >= 7 and close < hs["tgt"]:
+                o, lim = sell_lines(int(h["qty"]), s, b, last)
+                h.update(act="Sell", tgt=lim, stop=stop, order=o, _sold=h["mv"], why=f"Rebound gave nothing in {days} sessions: out.")
+            else:
+                h.update(act="Sell", tgt=hs["tgt"], stop=max(stop or 0, hs["stop"]), order=f"Sell {int(h['qty'])} LIMIT {hs['tgt']} GTC",
+                         why=f"Rebound trade: sells all at its 20-day average {hs['tgt']}; close under {max(stop or 0, hs['stop'])} → sell at next open.")
+            continue
         if hs and close >= hs["tgt"] and not hs.get("half"):
             n = int(h["qty"]) // 2
             h.update(act="Trim", tgt=hs["tgt"], stop=stop, order=f"Sell {n} LIMIT {hs['tgt']} GTC", _sold=n * last,
@@ -181,7 +190,8 @@ def plan(src):
     buys = []
     if qmove > -1.5:
         # Same limit as the backtest: new setups only fit in the room the regime target leaves after tonight's sales.
-        buys = SU.find(market, sbars, snaps, net, size_state, held, list(ipo.values()), room=max(0.0, target - stocks_ex()))
+        buys = SU.find(market, sbars, snaps, net, size_state, held | set(pst.get("noRebuy") or []), list(ipo.values()),
+                       room=max(0.0, target - stocks_ex()))
     else:
         buys = []
     setups_val = sum(b["qty"] * b["price"] for b in buys)
@@ -231,7 +241,7 @@ def plan(src):
         changes.append({"s": s, "t": "Buy dropped: its setup no longer holds tonight"})
     for b in buys:
         if b.get("tgt"):
-            held_setups.setdefault(b["s"], {"tgt": b["tgt"], "stop": b["stop"], "kind": b["kind"]})
+            held_setups.setdefault(b["s"], {"tgt": b["tgt"], "stop": b["stop"], "kind": b["kind"], "d": q[-1][0]})
     ranked = [m["s"] for m in SU.strong(market)[:4]]
     by = {m["s"]: m for m in market}
     rebuy = [{"s": "QQQ", "level": lvl, "from": goal["from"], "price": r2(qpre), "note": "first", "first": True}] + [
