@@ -102,7 +102,7 @@ def detect(sym: str, b: list[dict], m: dict | None, ipo: dict | None):
     return None
 
 
-def find(market, bars, snaps, net, regime, held=(), ipos=()):
+def find(market, bars, snaps, net, regime, held=(), ipos=(), room=None):
     by = {m["s"]: m for m in market}
     ranked = strong(market)
     order = [m["s"] for m in ranked]
@@ -131,9 +131,11 @@ def find(market, bars, snaps, net, regime, held=(), ipos=()):
         per = entry - stop
         if per <= 0:
             continue
-        qty = int(min(risk / per, CAP * net / max(entry, pre)))
+        qty = int(min(risk / per, CAP * net / max(entry, pre), (room if room is not None else 1e18) / max(entry, pre)))
         if qty < 2:
             continue
+        if room is not None:
+            room -= qty * max(entry, pre)
         h1, h2 = qty - qty // 2, qty // 2
         tgt = r2(entry + 2 * per)
         out.append({"s": s, "kind": kind, "qty": qty, "price": r2(pre),

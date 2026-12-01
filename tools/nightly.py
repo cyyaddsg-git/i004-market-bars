@@ -154,7 +154,8 @@ def plan(src):
     sbars = SU.load_bars(os.path.join(src, "sbars"))
     buys = []
     if qmove > -1.5:
-        buys = SU.find(market, sbars, snaps, net, state, held, list(ipo.values()))
+        # Same limit as the backtest: new setups only fit in the room the regime target leaves after tonight's sales.
+        buys = SU.find(market, sbars, snaps, net, state, held, list(ipo.values()), room=max(0.0, target - stocks()))
     else:
         buys = []
     room = target - stocks()
