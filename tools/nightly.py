@@ -123,6 +123,8 @@ def plan(src):
         a = atr(b) if len(b) > 15 else last * 0.03
         lo20 = min(x[2] for x in b[-20:]) if len(b) >= 20 else last * 0.9
         stop = max([v for v in (old.get("stop"), r2(lo20 - 0.25 * a)) if v is not None]) if b else old.get("stop")
+        if held_setups.get(s) and stop is not None:  # never below the stop the setup was bought with
+            stop = max(stop, held_setups[s]["stop"])
         if (held_setups.get(s) or {}).get("half") and stop is not None:
             stop = max(stop, r2(h["avg"]))  # after the 2R half-sale the rest can no longer turn into a loss
         close = c[-1] if c else last
