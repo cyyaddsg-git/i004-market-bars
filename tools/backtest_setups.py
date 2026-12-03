@@ -281,6 +281,19 @@ def run(bars_csv, out_json):
     # YY, 2 Dec: "will the model buy the rebound after a sharp drop?" Same plan plus Rebound setups.
     out["rebound"] = sim(B, True, breakeven=True, rebound=True)
     out["rebound_only"] = sim(B, False, breakeven=True, rebound=True)
+    # YY, 3 Dec: "use the window once the market turns Base; small steady wins lose to sudden drops." Bigger bets in
+    # Base and Up only (Down unchanged), against double risk everywhere; all with the rebound plan.
+    base_target = TARGET["base"]
+    for name, risk, cap, tg in (("rebound_double", {"down": 0.02, "base": 0.02, "up": 0.04}, 0.20, None),
+                                ("turn_2pct", {"down": 0.01, "base": 0.02, "up": 0.02}, 0.15, None),
+                                ("turn_2pct_base65", {"down": 0.01, "base": 0.02, "up": 0.03}, 0.15, 65),
+                                ("turn_3pct_base65", {"down": 0.01, "base": 0.03, "up": 0.03}, 0.20, 65)):
+        S.RISK, S.CAP = risk, cap
+        if tg:
+            TARGET["base"] = tg
+        out[name] = sim(B, True, breakeven=True, rebound=True)
+        S.RISK, S.CAP = base_risk, base_cap
+        TARGET["base"] = base_target
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
         print(k, json.dumps({x: v for x, v in res.items() if x not in ("trades", "curve", "months", "by_kind", "by_regime")}))
