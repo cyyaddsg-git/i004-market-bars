@@ -7,7 +7,7 @@ IN_DIR (fetched by the 21:40 SGT task just before it runs this):
     balance.json      get_account_balance            positions.json   get_account_positions
     snapshots.json    get_stock_snapshot rows (extended hours) for every holding, QQQ and the setup candidates
     bars/             get_stock_bars (daily, ~260) for every holding and QQQ
-    sbars/            get_stock_bars (daily, ~60) for the hunter's top 10 and the IPO watch
+    sbars/            get_stock_bars (daily, ~60) for the hunter's top 10, the IPO watch and strategy.watch (YY's own picks)
     market.json       the Desk's market.json         prev.json        the Desk's current account.json
 Writes the Desk's account.json with every order decided. The task only adds the news, the reasons and the headline
 wording afterwards (strategy.reasons / risk), then runs `desk_engine.py check` before publishing.
@@ -248,6 +248,15 @@ def plan(src):
     by = {m["s"]: m for m in market}
     rebuy = [{"s": "QQQ", "level": lvl, "from": goal["from"], "price": r2(qpre), "note": "first", "first": True}] + [
         {"s": s, "level": r2(by[s].get("hi52")), "from": r2(by[s].get("s50")), "price": r2(by[s].get("p"))} for s in ranked]
+    # YY's watch list (3 Dec: "add MU"): checked every night by the same setup rules, no exceptions. The line on the
+    # Desk is where a Breakout becomes possible: a close above both its 50-day and its 200-day.
+    watch = list(dict.fromkeys(pst.get("watch") or []))
+    for s in watch:
+        m, b = by.get(s) or {}, sbars.get(s) or []
+        line = max(x for x in (m.get("s50"), m.get("s200")) if x) if (m.get("s50") or m.get("s200")) else None
+        low = min((float(x["low"]) for x in b[-20:]), default=None)
+        if line and s not in ranked:
+            rebuy.append({"s": s, "level": r2(line), "from": r2(low or m.get("lo52") or line * 0.8), "price": r2(m.get("p") or line), "note": "watch"})
     sells = [h for h in H if h.get("act") in ("Sell", "Trim")]
     parts = []
     if sells:
@@ -264,7 +273,7 @@ def plan(src):
                strategy=dict(asof=today.strftime("%-d %b"), ver=1, peak=round(peak, 2), guard=guard, headline=headline[:90], regime={"state": state, "target": TARGET[state], "ma20": rg["ma20"], "ma200": rg["ma200"]},
                              goal=goal, turn=f"QQQ closes above {lvl:.1f} two days in a row", reasons=[], risk="",
                              buys=buys, ipo=list(ipo.values()), held_setups={k: v for k, v in held_setups.items() if k in held or k in {b['s'] for b in buys}},
-                             changes=changes, rebuy=rebuy, noRebuy=pst.get("noRebuy", ["BULL", "ORBS", "OPEN", "LIDR", "CHA", "PLTU"]),
+                             changes=changes, rebuy=rebuy, watch=watch, noRebuy=pst.get("noRebuy", ["BULL", "ORBS", "OPEN", "LIDR", "CHA", "PLTU"]),
                              exposure={"now": round(stocks_now / net * 100, 1), "target": TARGET[state]}))
     return acc
 
