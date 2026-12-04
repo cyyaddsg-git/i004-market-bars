@@ -69,7 +69,11 @@ def load(path):
     return by
 
 
-def sim(B, core, breakeven=False, guard=False, rebound=False):
+CHIPS = {"ADI", "AMAT", "AMD", "ARM", "ASML", "AVGO", "INTC", "KLAC", "LRCX", "MCHP", "MPWR", "MRVL", "MU", "NVDA", "NXPI", "ON",
+         "QCOM", "SMCI", "SNDK", "STX", "TER", "TXN", "WDC"}
+
+
+def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None):
     B = dict(B)
     q = B.pop("QQQ")
     dates = [b["time"] for b in q]
@@ -150,7 +154,7 @@ def sim(B, core, breakeven=False, guard=False, rebound=False):
                 if breakeven:  # the rest can no longer turn into a loss
                     p["stop"] = max(p["stop"], p["entry"])
             lo10 = min(x["low"] for x in B[s][max(0, i - 10):i]) if i >= 10 else 0
-            if bar["close"] < p["stop"] or (p["half"] and bar["close"] < lo10) or (not p["half"] and t - p["day"] >= (7 if p["kind"] == "Rebound" else 10)):
+            if bar["close"] < p["stop"] or (p["half"] and bar["close"] < lo10) or (not p["half"] and t - p["day"] >= {"Rebound": 7, "Panic": 20}.get(p["kind"], 10)):
                 p["exit_next"] = True
         # 3. Mark to market.
         held = sum(p["qty"] * (price(s, d) or p["entry"]) for s, p in pos.items())
@@ -232,6 +236,39 @@ def sim(B, core, breakeven=False, guard=False, rebound=False):
                     continue
                 room -= qty * entry
                 pending.append(dict(s=k, kind=kind, qty=qty, stop=stop, tgt=tgt, dip=dip, close=close, regime=rg))
+        if panic:
+            # YY, 4 Dec: "help me earn back from a losing AI stock." Panic day: a stock already 25%+ under its 52-week
+            # high falls 7%+ in one day -> buy at the next open, hold 20 sessions, close-based stop 2 ATR under the close.
+            # panic="all" for every stock, "chips" for the chip stocks only. Biggest one-day fall first.
+            cands = []
+            for k, v in B.items():
+                i = idx[k].get(d)
+                if i is None or i < 252 or k in pos or any(x["s"] == k for x in pending):
+                    continue
+                if panic == "chips" and k not in CHIPS:
+                    continue
+                c = v[i]["close"]
+                ch = c / v[i - 1]["close"] - 1
+                if c < 20 or ch > -0.07 or c > 0.75 * max(x["high"] for x in v[i - 251:i + 1]):
+                    continue
+                cands.append((ch, k, v[i]))
+            cands.sort()
+            for ch, k, bar in cands:
+                if n_open + len(pending) >= S.MAX_SETUPS[rg]:
+                    break
+                close = bar["close"]
+                a = S.atr(B[k][idx[k][d] - 15:idx[k][d] + 1]) or close * 0.03
+                stop = S.r2(close - 2 * a)
+                dip = S.r2(close - 0.5 * a)
+                entry = (close + dip) / 2
+                per = entry - stop
+                if per <= 0:
+                    continue
+                qty = int(min(S.RISK[rg] * equity / per, S.CAP * equity / entry, max(room, 0) / entry))
+                if qty < 2:
+                    continue
+                room -= qty * entry
+                pending.append(dict(s=k, kind="Panic", qty=qty, stop=stop, tgt=entry * 100, dip=dip, close=close, regime=rg))
     # Results.
     end_q, start_q = qcl[-1], qcl[start - 1]
     eq = [e for _, e, _ in curve]
@@ -255,7 +292,7 @@ def sim(B, core, breakeven=False, guard=False, rebound=False):
            "return_pct": round((eq[-1] / 100000 - 1) * 100, 1), "qqq_pct": round((end_q / start_q - 1) * 100, 1),
            "max_drop_pct": round(mdd * 100, 1), "avg_in_stocks_pct": round(st.mean(x for _, _, x in curve), 1),
            "worst_losing_streak": worst, "all": summ(trades),
-           "by_kind": {k: summ([x for x in trades if x["kind"] == k]) for k in ("Breakout", "Pullback")},
+           "by_kind": {k: summ([x for x in trades if x["kind"] == k]) for k in ("Breakout", "Pullback", "Rebound", "Panic")},
            "by_regime": {k: summ([x for x in trades if x["regime"] == k]) for k in ("down", "base", "up")},
            "months": {}, "trades": trades[-40:], "curve": curve[::5]}
     for d, e, _ in curve:
@@ -294,6 +331,9 @@ def run(bars_csv, out_json):
         out[name] = sim(B, True, breakeven=True, rebound=True)
         S.RISK, S.CAP = base_risk, base_cap
         TARGET["base"] = base_target
+    # YY, 4 Dec: panic-day buys in beaten-down stocks, on top of the current plan (rebound), all stocks vs chips only.
+    out["panic_all"] = sim(B, True, breakeven=True, rebound=True, panic="all")
+    out["panic_chips"] = sim(B, True, breakeven=True, rebound=True, panic="chips")
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
         print(k, json.dumps({x: v for x, v in res.items() if x not in ("trades", "curve", "months", "by_kind", "by_regime")}))
