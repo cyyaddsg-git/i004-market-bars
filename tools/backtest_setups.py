@@ -73,7 +73,7 @@ CHIPS = {"ADI", "AMAT", "AMD", "ARM", "ASML", "AVGO", "INTC", "KLAC", "LRCX", "M
          "QCOM", "SMCI", "SNDK", "STX", "TER", "TXN", "WDC"}
 
 
-def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None):
+def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyramid=None):
     B = dict(B)
     q = B.pop("QQQ")
     dates = [b["time"] for b in q]
@@ -137,6 +137,16 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None):
                 trades.append(dict(s=s, kind=p["kind"], regime=p["regime"], d=p["d"], out=d, r=p["pnl"] / p["risk"], pnl=p["pnl"], days=t - p["day"]))
                 del pos[s]
                 continue
+            if p.pop("add_next", 0):  # pyramid: the add fills at the open; the whole position's stop moves to the first entry
+                n = min(p["add_qty"], int(cash / (bar["open"] * (1 + COST))))
+                if n >= 1:
+                    cost = n * bar["open"] * (1 + COST)
+                    cash -= cost
+                    first = p["entry"]
+                    p["entry"] = (p["entry"] * p["qty"] + cost) / (p["qty"] + n)
+                    p["qty"] += n
+                    p["stop"] = max(p["stop"], first)
+                    p["added"] = True
             if p["kind"] == "Rebound" and bar["high"] >= p["tgt"]:
                 px = max(p["tgt"], bar["open"]) * (1 - COST)
                 cash += p["qty"] * px
@@ -156,6 +166,13 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None):
             lo10 = min(x["low"] for x in B[s][max(0, i - 10):i]) if i >= 10 else 0
             if bar["close"] < p["stop"] or (p["half"] and bar["close"] < lo10) or (not p["half"] and t - p["day"] >= {"Rebound": 7, "Panic": 20}.get(p["kind"], 10)):
                 p["exit_next"] = True
+            # YY, 4 Dec: "ARGX and ROIV can add more." Pyramid test: a Breakout/Pullback that closes pyramid R above its
+            # entry (before its half-sale) adds half its shares once at the next open, within the 15% per-stock cap.
+            elif (pyramid and p["kind"] in ("Breakout", "Pullback") and not p["half"] and not p.get("added")
+                  and bar["close"] >= p["entry"] + pyramid * p["risk"] / p["qty"]):
+                n = min(p["qty"] // 2, int((S.CAP * equity - p["qty"] * bar["close"]) / bar["close"]))
+                if n >= 1:
+                    p["add_next"], p["add_qty"] = 1, n
         # 3. Mark to market.
         held = sum(p["qty"] * (price(s, d) or p["entry"]) for s, p in pos.items())
         qv = qqq_qty * qcl[t]
@@ -334,6 +351,9 @@ def run(bars_csv, out_json):
     # YY, 4 Dec: panic-day buys in beaten-down stocks, on top of the current plan (rebound), all stocks vs chips only.
     out["panic_all"] = sim(B, True, breakeven=True, rebound=True, panic="all")
     out["panic_chips"] = sim(B, True, breakeven=True, rebound=True, panic="chips")
+    # YY, 4 Dec: add to winning setups (ARGX, ROIV) once they are 1R / 0.5R up, on top of the current plan.
+    out["pyramid_1r"] = sim(B, True, breakeven=True, rebound=True, pyramid=1.0)
+    out["pyramid_half_r"] = sim(B, True, breakeven=True, rebound=True, pyramid=0.5)
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
         print(k, json.dumps({x: v for x, v in res.items() if x not in ("trades", "curve", "months", "by_kind", "by_regime")}))
