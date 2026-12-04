@@ -182,7 +182,7 @@ def plan(src):
         n = int(qh["qty"]) if want_q == 0 else int(min(qh["qty"], math.ceil((qv - want_q) / 2 / qh["last"])))
         o, lim = sell_lines(n, "QQQ", q, qh["last"])
         qh.update(act="Sell" if n == qh["qty"] else "Trim", tgt=lim, stop=None, order=o, _sold=n * qh["last"],
-                  why=f"Index core above its {TARGET[size_state]}% share: {'all out in a Down market' if want_q == 0 else f'sell {n}, half the excess'}.")
+                  why=f"Index core above its {TARGET[size_state]}% share: {('all out in a Down market' if size_state == 'down' else f'all out: your other stocks already fill the {TARGET[size_state]}% {size_state.title()} cap') if want_q == 0 else f'sell {n}, half the excess'}.")
     elif qh:
         qh.update(act="Hold", tgt=None, stop=None, why=f"Index core, sized by the {size_state.title()} market target.")
 
