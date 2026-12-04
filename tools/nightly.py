@@ -9,6 +9,8 @@ IN_DIR (fetched by the 21:40 SGT task just before it runs this):
     bars/             get_stock_bars (daily, ~260) for every holding and QQQ
     sbars/            get_stock_bars (daily, ~60) for the hunter's top 10, the IPO watch and strategy.watch (YY's own picks)
     market.json       the Desk's market.json         prev.json        the Desk's current account.json
+    etrade.json       optional: YY's E*Trade account, typed from YY's screenshot (no API): {"asof", "cash",
+                      "positions": [{"symbol", "quantity", "cost_price", "last_price"}]}; its symbols need bars too
 Writes the Desk's account.json with every order decided. The task only adds the news, the reasons and the headline
 wording afterwards (strategy.reasons / risk), then runs `desk_engine.py check` before publishing.
 
@@ -84,8 +86,19 @@ def plan(src):
         price = live_price(snaps.get(s), float(p["last_price"]))
         H.append(dict(s=s, qty=int(qty) if qty == int(qty) else qty, avg=avg, last=r2(price), mv=round(qty * price, 2),
                       pnl=round(qty * (price - avg), 2), pct=round((price / avg - 1) * 100, 2), group=(prev_h.get(s) or {}).get("group", "")))
-    net = sum(h["mv"] for h in H) + cash
-    stocks = lambda: sum(h["mv"] - h.get("_sold", 0) for h in H if h["s"] not in CASH_LIKE)
+    # YY's E*Trade account (4 Dec: "Card advice include coverage for this account until it is empty"): same stock rules,
+    # no new buys there, and it counts in the whole-account stocks share that sizes everything else.
+    et = load(os.path.join(src, "etrade.json"), {}) or {}
+    prev_e = {h["s"]: h for h in ((pst.get("other") or {}).get("holdings") or [])}
+    E = []
+    for p in et.get("positions") or []:
+        s, qty, avg = p["symbol"], float(p["quantity"]), float(p["cost_price"])
+        price = live_price(snaps.get(s), float(p["last_price"]))
+        E.append(dict(s=s, acct="E*Trade", qty=int(qty) if qty == int(qty) else qty, avg=avg, last=r2(price), mv=round(qty * price, 2),
+                      pnl=round(qty * (price - avg), 2), pct=round((price / avg - 1) * 100, 2)))
+    e_cash = float(et.get("cash") or 0)
+    wb_net = sum(h["mv"] for h in H) + cash
+    net = wb_net + sum(h["mv"] for h in E) + e_cash
     # Guard (YY's goal sheet, 1 Dec): the account 8% under its own high sizes as a Down market, whatever QQQ says.
     peak = max(float(pst.get("peak") or 0), net)
     # Backtest 2 Dec: the guard cost 7 points of return (+22.1% vs +29.0%) to save 1 point of worst fall (-11.7% vs
@@ -108,15 +121,9 @@ def plan(src):
             return f"Sell {n} LIMIT {lim} GTC", lim
         return (f"Sell {n1} MARKET now (fills at the 22:30 open)" + (f" + Sell {n2} LIMIT {lim} GTC" if n2 else "")), lim
 
-    for h in H:
+    def rule(h, old, held_setups):
         s = h["s"]
-        if s in CASH_LIKE:
-            h.update(act="Hold", tgt=None, stop=None, group="Cash", why=f"Cash parking at {h['last']}; holds until cash is needed for buys.")
-            continue
-        if s == "QQQ":
-            continue  # the index core: sized by the regime target below, not by the stock rules
         b = B.get(s) or []
-        old = prev_h.get(s) or {}
         last = h["last"]
         c = [x[3] for x in b]
         s200 = sum(c[-200:]) / 200 if len(c) >= 200 else None
@@ -133,7 +140,7 @@ def plan(src):
         if stop is not None and close < stop:
             o, lim = sell_lines(int(h["qty"]), s, b, last)
             h.update(act="Sell", tgt=lim, stop=stop, order=o, _sold=h["mv"], why=f"Closed {r2(close)} under its stop {stop}: full exit.")
-            continue
+            return
         hs = held_setups.get(s)
         if hs and hs.get("kind") == "Rebound":  # its own exits, not the trend rules: target, stop, 7 sessions
             days = sum(1 for x in b if x[0] > hs.get("d", "9999"))
@@ -143,13 +150,13 @@ def plan(src):
             else:
                 h.update(act="Sell", tgt=hs["tgt"], stop=max(stop or 0, hs["stop"]), order=f"Sell {int(h['qty'])} LIMIT {hs['tgt']} GTC",
                          why=f"Rebound trade: sells all at its 20-day average {hs['tgt']}; close under {max(stop or 0, hs['stop'])} → sell at next open.")
-            continue
+            return
         if hs and close >= hs["tgt"] and not hs.get("half"):
             n = int(h["qty"]) // 2
             h.update(act="Trim", tgt=hs["tgt"], stop=stop, order=f"Sell {n} LIMIT {hs['tgt']} GTC", _sold=n * last,
                      why=f"Reached its {hs['tgt']} target (2x risk): sell half, the rest follows its 10-day low.")
             hs["half"] = True
-            continue
+            return
         # The 200-day (medium) only marks a stock as one to exit; the short term decides when (YY, 2 Dec: "medium analysis
         # is not supposed to be the sole reason for a daily order"). Short term rising (close above its 10-day average):
         # no sale at market, one GTC limit at the nearest resistance above, so it exits into strength or recovers.
@@ -161,20 +168,31 @@ def plan(src):
             h.update(act="Sell", tgt=lim, stop=stop, order=f"Sell {int(h['qty'])} LIMIT {lim} GTC",
                      why=f"{r2(close)}, under {line} but rising short term (above its 10-day {r2(s10)}): no sale at market; "
                          f"a GTC limit at {lim} sells into strength. Back above {line} on a close → hold.")
-            continue
+            return
         if not up:
             n = math.ceil(h["qty"] / 2) if h["qty"] >= 2 else int(h["qty"])
             o, lim = sell_lines(int(n), s, b, last)
             rest = int(h["qty"]) - int(n)
             h.update(act="Trim" if rest else "Sell", tgt=lim, stop=stop, nowQty=int(n) if rest else None, order=o + (f" (keep {rest}; next half tomorrow)" if rest else ""),
                      _sold=n * last, why=f"{r2(close)}, under {line} and falling short term (under its 10-day {r2(s10)}): it goes, half per day.")
-            continue
+            return
         h.update(act="Hold", tgt=None, stop=stop, why=f"In its uptrend: closed {r2(close)} above {line}; stop {stop} (close-based).")
+
+    for h in H:
+        if h["s"] in CASH_LIKE:
+            h.update(act="Hold", tgt=None, stop=None, group="Cash", why=f"Cash parking at {h['last']}; holds until cash is needed for buys.")
+        elif h["s"] != "QQQ":  # QQQ is the index core: sized by the regime target below, not by the stock rules
+            rule(h, prev_h.get(h["s"]) or {}, held_setups)
+    for h in E:
+        rule(h, prev_e.get(h["s"]) or prev_h.get(h["s"]) or {}, {})  # the same stock keeps the same stop in both accounts
+        if h.get("act") == "Hold":
+            h["why"] += " No new buys in this account: when you move it to Webull, sell here and the plan sizes it there."
+
 
     # No forced trims of stocks on a downgrade (as in the backtest): they leave by their own stops and trend rules.
     # The QQQ core is what moves with the regime: it fills what the stocks leave, half the gap per night, and is sold
     # outright when the market turns Down.
-    stocks_ex = lambda: sum(h["mv"] - h.get("_sold", 0) for h in H if h["s"] not in CASH_LIKE and h["s"] != "QQQ")
+    stocks_ex = lambda: sum(h["mv"] - h.get("_sold", 0) for h in H + E if h["s"] not in CASH_LIKE and not (h["s"] == "QQQ" and h in H))
     qh = next((h for h in H if h["s"] == "QQQ"), None)
     qv = qh["mv"] if qh else 0.0
     want_q = 0.0 if size_state == "down" else max(0.0, min(target - stocks_ex(), 0.25 * net if size_state == "base" else target))
@@ -264,17 +282,21 @@ def plan(src):
     if buys:
         parts.append("buy " + ", ".join(b["s"] for b in buys[:2]))
     headline = f"{state.title()} market: " + ("; ".join(parts) if parts else "hold, no new trades")
-    stocks_now = sum(h["mv"] for h in H if h["s"] not in CASH_LIKE)
+    stocks_now = sum(h["mv"] for h in H + E if h["s"] not in CASH_LIKE)
+    for h in E:
+        h.pop("_sold", None)
+    E.sort(key=lambda h: -h["mv"])
     import datetime, zoneinfo
     today = datetime.datetime.now(zoneinfo.ZoneInfo("America/New_York"))
-    acc = dict(asof=today.strftime("%-d %b %Y, %H:%M ET") + " pre-market (Webull live)", planName=today.strftime("%a %-d %b"), planDay=q[-1][0], net=round(net, 2), mv=round(net - cash, 2), cash=round(cash, 2),
+    acc = dict(asof=today.strftime("%-d %b %Y, %H:%M ET") + " pre-market (Webull live)", planName=today.strftime("%a %-d %b"), planDay=q[-1][0], net=round(wb_net, 2), mv=round(wb_net - cash, 2), cash=round(cash, 2),
                pnl=round(sum(h["pnl"] for h in H), 2), pnlPct=0, missing="", market=f"QQQ {r2(qpre)} ({qmove:+.1f}% vs close)",
                accuracy=prev.get("accuracy", {}), holdings=H, base=None,
                strategy=dict(asof=today.strftime("%-d %b"), ver=1, peak=round(peak, 2), guard=guard, headline=headline[:90], regime={"state": state, "target": TARGET[state], "ma20": rg["ma20"], "ma200": rg["ma200"]},
                              goal=goal, turn=f"QQQ closes above {lvl:.1f} two days in a row", reasons=[], risk="",
                              buys=buys, ipo=list(ipo.values()), held_setups={k: v for k, v in held_setups.items() if k in held or k in {b['s'] for b in buys}},
                              changes=changes, rebuy=rebuy, watch=watch, noRebuy=pst.get("noRebuy", ["BULL", "ORBS", "OPEN", "LIDR", "CHA", "PLTU"]),
-                             exposure={"now": round(stocks_now / net * 100, 1), "target": TARGET[state]}))
+                             exposure={"now": round(stocks_now / net * 100, 1), "target": TARGET[state], "whole": round(net, 2)},
+                             other={"acct": "E*Trade", "asof": et.get("asof"), "cash": e_cash, "holdings": E} if E else None))
     return acc
 
 
@@ -289,8 +311,8 @@ def main():
     json.dump(acc, open(sys.argv[2], "w"))
     st = acc["strategy"]
     print(st["headline"])
-    for h in acc["holdings"]:
-        print(f"  {h['s']:6} {h['act']:5} {h.get('order') or ''}")
+    for h in acc["holdings"] + ((st.get("other") or {}).get("holdings") or []):
+        print(f"  {h['s']:6} {h['act']:5} {h.get('order') or ''}{'  [' + h['acct'] + ']' if h.get('acct') else ''}")
     for b in st["buys"]:
         print(f"  BUY {b['s']:6} {b['order']}  stop {b['stop']}")
     for c in st["changes"]:
