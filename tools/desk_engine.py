@@ -121,7 +121,8 @@ def check(acc: dict, prev: dict | None = None) -> list[str]:
                 err.append(f"buy {b.get('s')}: missing {k}")
         v = float(b.get("qty") or 0) * float(b.get("price") or 0)
         spend += v
-        cap = 0.25 if b.get("s") == "QQQ" else 0.10  # the index fund may carry a quarter of the account at Base
+        bold = ((st.get("style") or {}).get("id") == "bold")
+        cap = 0.25 if b.get("s") == "QQQ" else 0.20 if bold else 0.10  # QQQ up to a quarter at Base; Bold goal 20% per stock
         if net and v > net * cap:
             err.append(f"buy {b.get('s')}: {v:,.0f} is over {cap:.0%} of the account")
         if b.get("stop") is not None and b.get("price") and b["stop"] >= b["price"]:
@@ -133,14 +134,14 @@ def check(acc: dict, prev: dict | None = None) -> list[str]:
     if rg.get("state") not in TARGET:
         err.append("strategy.regime.state missing")
     else:
-        ex, tg = exposure(acc), TARGET[rg["state"]]
+        ex, tg = exposure(acc), rg.get("target") or TARGET[rg["state"]]   # the chosen goal may move the cap (Bold: Base 65)
         sells = [h for h in H if h.get("act") in ("Sell", "Trim")]
         if ex > tg + 5 and not sells:
             err.append(f"{ex}% in stocks is over the {tg}% target but nothing sells")
         cap = max(0.0, step(acc, tg)) * 1.25
-        # Only the MARKET part sells at today's price; LIMIT parts above the price fill only into strength.
+        # Only the index core moves by steps; a stock's own exit (stop, trend) sells in full at the open (YY, 7 Dec).
         part = sum(sum(int(n) for n in re.findall(r"Sell (\d+) MARKET", h.get("order") or "")) * float(h.get("last") or 0)
-                   for h in H if not (h.get("stop") is not None and "stop" in (h.get("why") or "") and "full exit" in (h.get("why") or "")))
+                   for h in H if h.get("s") == "QQQ")
         if part > cap + 1:
             err.append(f"part sales at today's price {part:,.0f} exceed today's step {cap:,.0f}: move the rest to a limit")
         if rg["state"] == "down" and any(not b.get("check") for b in buys):
@@ -192,7 +193,7 @@ def main():
         acc = json.load(open(sys.argv[2]))
         prev = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
         rg = (acc.get("strategy") or {}).get("regime") or {}
-        tg = TARGET.get(rg.get("state"), 0)
+        tg = rg.get("target") or TARGET.get(rg.get("state"), 0)
         print(f"in stocks {exposure(acc)}% · target {tg}% · today's step {step(acc, tg):+,.0f} USD (+ = sell)")
         errs = check(acc, prev)
         for e in errs:

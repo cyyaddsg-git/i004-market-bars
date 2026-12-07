@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The whole nightly plan as one program: data in, orders out. Same prices always give the same orders.
 
-    python tools/nightly.py IN_DIR OUT_JSON [--risk 0.5]
+    python tools/nightly.py IN_DIR OUT_JSON [--goal careful|balanced|bold] [--risk 0.5]
 
 IN_DIR (fetched by the 21:40 SGT task just before it runs this):
     balance.json      get_account_balance            positions.json   get_account_positions
@@ -36,6 +36,14 @@ from desk_engine import NEXT, TARGET, regime  # noqa: E402
 from preopen_plan import atr, bars_from, live_price  # noqa: E402
 
 CASH_LIKE = {"SGOV"}
+# YY's goal (7 Dec: "like FitLog asks muscle build, maintain or fat loss, the goal leads to a different strategy"), chosen
+# on the Desk's Card. Each is a tested variant in data/backtest_setups.json (2 years, $100k start).
+GOALS = {
+    "careful": dict(name="Careful", bt="rebound_only", desc="Stock setups only, no QQQ core: more cash, smaller falls."),
+    "balanced": dict(name="Balanced", bt="rebound", desc="Stock setups plus the QQQ core sized by the market, 1% risk per setup."),
+    "bold": dict(name="Bold", bt="turn_3pct_base65", desc="3% risk per setup in Base and Up markets, up to 65% in stocks in Base."),
+}
+GOAL = "balanced"
 GUARD = False
 
 
@@ -190,12 +198,13 @@ def plan(src):
     stocks_ex = lambda: sum(h["mv"] - h.get("_sold", 0) for h in H + E if h["s"] not in CASH_LIKE and not (h["s"] == "QQQ" and h in H))
     qh = next((h for h in H if h["s"] == "QQQ"), None)
     qv = qh["mv"] if qh else 0.0
-    want_q = 0.0 if size_state == "down" else max(0.0, min(target - stocks_ex(), 0.25 * net if size_state == "base" else target))
+    no_core = GOAL == "careful"
+    want_q = 0.0 if size_state == "down" or no_core else max(0.0, min(target - stocks_ex(), 0.25 * net if size_state == "base" else target))
     if qh and qv > want_q + 0.02 * net:
         n = int(qh["qty"]) if want_q == 0 else int(min(qh["qty"], math.ceil((qv - want_q) / 2 / qh["last"])))
         o, lim = sell_lines(n, "QQQ", q, qh["last"])
         qh.update(act="Sell" if n == qh["qty"] else "Trim", tgt=lim, stop=None, order=o, _sold=n * qh["last"],
-                  why=f"Index core above its {TARGET[size_state]}% share: {('all out in a Down market' if size_state == 'down' else f'all out: your other stocks already fill the {TARGET[size_state]}% {size_state.title()} cap') if want_q == 0 else f'sell {n}, half the excess'}.")
+                  why="Careful goal: no QQQ core, the cash waits for stock setups." if no_core else f"Index core above its {TARGET[size_state]}% share: {('all out in a Down market' if size_state == 'down' else f'all out: your other stocks already fill the {TARGET[size_state]}% {size_state.title()} cap') if want_q == 0 else f'sell {n}, half the excess'}.")
     elif qh:
         qh.update(act="Hold", tgt=None, stop=None, why=f"Index core, sized by the {size_state.title()} market target.")
 
@@ -210,7 +219,7 @@ def plan(src):
     else:
         buys = []
     setups_val = sum(b["qty"] * b["price"] for b in buys)
-    want_q = 0.0 if size_state == "down" else max(0.0, min(target - stocks_ex() - setups_val, 0.25 * net if size_state == "base" else target))
+    want_q = 0.0 if size_state == "down" or no_core else max(0.0, min(target - stocks_ex() - setups_val, 0.25 * net if size_state == "base" else target))
     room = (want_q - (qv - (qh or {}).get("_sold", 0) if qh else 0.0))
     if size_state in ("base", "up") and room > 0.02 * net:
         qa = atr(q) or qpre * 0.02
@@ -302,7 +311,21 @@ def main():
     if "--risk" in sys.argv:  # e.g. --risk 0.5 while the hunter's backtest is not in yet (YY, 1 Dec)
         k = float(sys.argv[sys.argv.index("--risk") + 1])
         SU.RISK = {r: v * k for r, v in SU.RISK.items()}
+    global GOAL
+    if "--goal" in sys.argv:
+        GOAL = sys.argv[sys.argv.index("--goal") + 1]
+        assert GOAL in GOALS, f"goal must be one of {list(GOALS)}"
+        if GOAL == "bold":
+            SU.RISK, SU.CAP = {"down": 0.01, "base": 0.03, "up": 0.03}, 0.20
+            TARGET["base"] = 65
     acc = plan(sys.argv[1])
+    g = GOALS[GOAL]
+    try:
+        bt = json.load(open(os.path.join(HERE, "..", "data", "backtest_setups.json")))[g["bt"]]
+        res = dict(ret=bt["return_pct"], drop=bt["max_drop_pct"], qqq=bt["qqq_pct"])
+    except (OSError, KeyError, ValueError):
+        res = {}
+    acc["strategy"]["style"] = dict(id=GOAL, name=g["name"], desc=g["desc"], **res)
     json.dump(acc, open(sys.argv[2], "w"))
     st = acc["strategy"]
     print(st["headline"])
