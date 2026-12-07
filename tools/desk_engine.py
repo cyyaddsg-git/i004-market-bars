@@ -33,8 +33,10 @@ CASH_LIKE = {"SGOV"}
 STEP = 1 / 2
 
 
-def regime(closes: list[float]) -> dict:
-    """Walk the last ~60 sessions through the regime rules and return where QQQ stands now."""
+def regime(closes: list[float], early: bool = False) -> dict:
+    """Walk the last ~60 sessions through the regime rules and return where QQQ stands now.
+    early=True (tested 7 Dec, YY: "be good at entering uphill early"): a step UP needs one close past the line, not two;
+    steps down still need two."""
     def sma(i, n):
         return sum(closes[i - n + 1:i + 1]) / n
 
@@ -45,9 +47,9 @@ def regime(closes: list[float]) -> dict:
     for i in range(start + 1, len(closes)):
         a20 = [closes[j] > sma(j, 20) for j in (i - 1, i)]
         a200 = [closes[j] > sma(j, 200) for j in (i - 1, i)]
-        if state == "down" and all(a20):
+        if state == "down" and (a20[-1] if early else all(a20)):
             state = "base"
-        elif state == "base" and all(a200):
+        elif state == "base" and (a200[-1] if early else all(a200)):
             state = "up"
         elif state == "base" and not any(a20):
             state = "down"

@@ -73,7 +73,7 @@ CHIPS = {"ADI", "AMAT", "AMD", "ARM", "ASML", "AVGO", "INTC", "KLAC", "LRCX", "M
          "QCOM", "SMCI", "SNDK", "STX", "TER", "TXN", "WDC"}
 
 
-def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyramid=None):
+def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyramid=None, early=False, full_core=False):
     B = dict(B)
     q = B.pop("QQQ")
     dates = [b["time"] for b in q]
@@ -180,7 +180,7 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
         held += qv
         curve.append((d, round(equity, 2), round(held / equity * 100, 1)))
         # 4. Tonight's plan: regime, strong list, setups for tomorrow.
-        rg = regime(qcl[:t + 1])["state"] if t >= 202 else "down"
+        rg = regime(qcl[:t + 1], early)["state"] if t >= 202 else "down"
         peak_eq = max(locals().get("peak_eq", equity), equity)
         if guard and equity < 0.92 * peak_eq:  # account 8% under its own high: Down sizes
             rg = "down"
@@ -197,7 +197,7 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
         if core:  # QQQ fills the regime target left after the setups, half the gap per night; none in a Down market
             want = (TARGET[rg] / 100 * equity - (held - qv)) if rg in ("base", "up") else 0
             want = max(0.0, min(want, 0.25 * equity if rg == "base" else want))
-            qqq_order = int((want - qv) / 2 / qcl[t]) if abs(want - qv) > 0.02 * equity else 0
+            qqq_order = int((want - qv) / (1 if full_core else 2) / qcl[t]) if abs(want - qv) > 0.02 * equity else 0
             if want == 0 and qqq_qty:
                 qqq_order = -qqq_qty
         room = TARGET[rg] / 100 * equity - (held - qv)  # setups come first; the QQQ core shrinks to make room
@@ -354,6 +354,13 @@ def run(bars_csv, out_json):
     # YY, 4 Dec: add to winning setups (ARGX, ROIV) once they are 1R / 0.5R up, on top of the current plan.
     out["pyramid_1r"] = sim(B, True, breakeven=True, rebound=True, pyramid=1.0)
     out["pyramid_half_r"] = sim(B, True, breakeven=True, rebound=True, pyramid=0.5)
+    # YY, 7 Dec: "quit entirely and be good at entering uphill early", on the Bold goal YY chose. Early = one close past
+    # the line steps the market UP (two still step it down); full core = QQQ fills the whole gap the first night.
+    S.RISK, S.CAP, TARGET["base"] = {"down": 0.01, "base": 0.03, "up": 0.03}, 0.20, 65
+    out["bold_early"] = sim(B, True, breakeven=True, rebound=True, early=True)
+    out["bold_full_core"] = sim(B, True, breakeven=True, rebound=True, full_core=True)
+    out["bold_early_full_core"] = sim(B, True, breakeven=True, rebound=True, early=True, full_core=True)
+    S.RISK, S.CAP, TARGET["base"] = base_risk, base_cap, base_target
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
         print(k, json.dumps({x: v for x, v in res.items() if x not in ("trades", "curve", "months", "by_kind", "by_regime")}))
