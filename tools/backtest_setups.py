@@ -73,7 +73,7 @@ CHIPS = {"ADI", "AMAT", "AMD", "ARM", "ASML", "AVGO", "INTC", "KLAC", "LRCX", "M
          "QCOM", "SMCI", "SNDK", "STX", "TER", "TXN", "WDC"}
 
 
-def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyramid=None, early=False, full_core=False):
+def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyramid=None, early=False, full_core=False, winter=None):
     B = dict(B)
     q = B.pop("QQQ")
     dates = [b["time"] for b in q]
@@ -90,7 +90,11 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
         i = idx[s].get(d)
         return None if i is None else B[s][i][k]
 
+    normal = (dict(S.RISK), S.CAP, TARGET["base"])
     for t in range(start, len(dates)):
+        if winter:  # YY, 7 Dec: Dec-Mar has been flat or down; size as `winter` in those months, as normal otherwise
+            w = int(dates[t][5:7]) in (12, 1, 2, 3)
+            S.RISK, S.CAP, TARGET["base"] = (dict(winter["risk"]), winter["cap"], winter["base"]) if w else (dict(normal[0]), normal[1], normal[2])
         d = dates[t]
         # 1. Entries from last night's setups (open, then the dip limit).
         for su in pending:
@@ -314,6 +318,7 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
            "months": {}, "trades": trades[-40:], "curve": curve[::5]}
     for d, e, _ in curve:
         res["months"][d[:7]] = e
+    S.RISK, S.CAP, TARGET["base"] = dict(normal[0]), normal[1], normal[2]
     return res
 
 
@@ -360,6 +365,10 @@ def run(bars_csv, out_json):
     out["bold_early"] = sim(B, True, breakeven=True, rebound=True, early=True)
     out["bold_full_core"] = sim(B, True, breakeven=True, rebound=True, full_core=True)
     out["bold_early_full_core"] = sim(B, True, breakeven=True, rebound=True, early=True, full_core=True)
+    # YY, 7 Dec: "from December until March, 15 years or the past 2, it is flat or down": Bold most of the year, Balanced
+    # sizing (1% risk, 10% per stock, Base 50%) from December to March.
+    out["bold_winter_balanced"] = sim(B, True, breakeven=True, rebound=True,
+                                      winter=dict(risk={"down": 0.01, "base": 0.01, "up": 0.02}, cap=0.10, base=50))
     S.RISK, S.CAP, TARGET["base"] = base_risk, base_cap, base_target
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
