@@ -18,7 +18,7 @@ Layers (YY, 1 Dec):
   Monthly  regime from QQQ (desk_engine.regime): Down 25% / Base 50% / Up 85% of the account in stocks.
   Daily    holdings stay only while in their own uptrend and above their stop; new money goes only to the setups the
            hunter finds (setups.find), sized by risk; in Base/Up, QQQ is bought toward the target.
-Speed: half of the gap to the target per day, both ways. Orders: half MARKET + half LIMIT (sell GTC a little higher,
+Speed: half of the gap to the target per day, both ways. Orders: sells all at MARKET (7 Dec); buys half MARKET + half LIMIT (sell GTC a little higher,
 buy DAY a little lower); a close under a stop sells everything the next day. Nothing needs YY after 22:30 SGT.
 No account data is stored here: the numbers come in at run time and go to the private Desk only.
 """
@@ -114,12 +114,8 @@ def plan(src):
         return r2(min(max(b[-1][3], last + 0.5 * a), last * 1.04))
 
     def sell_lines(n, s, b, last, full_limit=False):
-        """Half MARKET + half LIMIT GTC at the bounce level (both LIMIT on a bounce day)."""
-        lim = bounce_px(s, b, last)
-        n1, n2 = n - n // 2, n // 2
-        if full_limit or bounce:
-            return f"Sell {n} LIMIT {lim} GTC", lim
-        return (f"Sell {n1} MARKET now (fills at the 22:30 open)" + (f" + Sell {n2} LIMIT {lim} GTC" if n2 else "")), lim
+        """All of it at MARKET (YY, 7 Dec: "i rather quit entirely now"; the backtest also exits in full at the next open)."""
+        return f"Sell {n} MARKET now (fills at the 22:30 open)", None
 
     def rule(h, old, held_setups):
         s = h["s"]
@@ -170,11 +166,10 @@ def plan(src):
                          f"a GTC limit at {lim} sells into strength. Back above {line} on a close → hold.")
             return
         if not up:
-            n = math.ceil(h["qty"] / 2) if h["qty"] >= 2 else int(h["qty"])
-            o, lim = sell_lines(int(n), s, b, last)
-            rest = int(h["qty"]) - int(n)
-            h.update(act="Trim" if rest else "Sell", tgt=lim, stop=stop, nowQty=int(n) if rest else None, order=o + (f" (keep {rest}; next half tomorrow)" if rest else ""),
-                     _sold=n * last, why=f"{r2(close)}, under {line} and falling short term (under its 10-day {r2(s10)}): it goes, half per day.")
+            n = int(h["qty"])
+            o, lim = sell_lines(n, s, b, last)
+            h.update(act="Sell", tgt=lim, stop=stop, order=o,
+                     _sold=n * last, why=f"{r2(close)}, under {line} and falling short term (under its 10-day {r2(s10)}): it goes, all at once.")
             return
         h.update(act="Hold", tgt=None, stop=stop, why=f"In its uptrend: closed {r2(close)} above {line}; stop {stop} (close-based).")
 
