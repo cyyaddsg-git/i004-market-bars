@@ -263,7 +263,7 @@ def plan(src):
     lvl_lab, n_ = NEXT.get(state, ("200-day", 200))
     lvl = rg["next"]["level"] if "next" in rg else rg["ma200"]
     goal = {"sym": "QQQ", "title": {"down": "To Base", "base": "To Up", "up": "Up: stays above"}[state], "label": lvl_lab,
-            "level": lvl, "need": 2, "from": r2(min(x[2] for x in q[-20:])), "closes": [[x[0], r2(x[3])] for x in q[-10:]]}
+            "level": lvl, "need": 1 if EARLY and state != "up" else 2, "from": r2(min(x[2] for x in q[-20:])), "closes": [[x[0], r2(x[3])] for x in q[-10:]]}
     changes = []
     for h in H:
         o, p = h.get("order") or h["act"], (prev_h.get(h["s"]) or {})
@@ -309,7 +309,7 @@ def plan(src):
                pnl=round(sum(h["pnl"] for h in H), 2), pnlPct=0, missing="", market=f"QQQ {r2(qpre)} ({qmove:+.1f}% vs close)",
                accuracy=prev.get("accuracy", {}), holdings=H, base=None,
                strategy=dict(asof=today.strftime("%-d %b"), ver=1, peak=round(peak, 2), guard=guard, headline=headline[:90], regime={"state": state, "target": TARGET[state], "ma20": rg["ma20"], "ma200": rg["ma200"]},
-                             goal=goal, turn=f"QQQ closes above {lvl:.1f} two days in a row", reasons=[], risk="",
+                             goal=goal, turn=f"QQQ closes above {lvl:.1f}" + ("" if EARLY and state != "up" else " two days in a row"), reasons=[], risk="",
                              buys=buys, ipo=list(ipo.values()), held_setups={k: v for k, v in held_setups.items() if k in held or k in {b['s'] for b in buys}},
                              changes=changes, rebuy=rebuy, watch=watch, noRebuy=pst.get("noRebuy", ["BULL", "ORBS", "OPEN", "LIDR", "CHA"]),
                              exposure={"now": round(stocks_now / net * 100, 1), "target": TARGET[state], "whole": round(net, 2)},
