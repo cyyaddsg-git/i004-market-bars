@@ -117,10 +117,6 @@ def plan(src):
     ipo = {i["s"]: i for i in pst.get("ipo") or []}
     held_setups = pst.get("held_setups") or {}
 
-    def bounce_px(s, b, last):
-        a = atr(b) or last * 0.03
-        return r2(min(max(b[-1][3], last + 0.5 * a), last * 1.04))
-
     def sell_lines(n, s, b, last, full_limit=False):
         """All of it at MARKET (YY, 7 Dec: "i rather quit entirely now"; the backtest also exits in full at the next open)."""
         return f"Sell {n} MARKET now (fills at the 22:30 open)", None
@@ -161,23 +157,12 @@ def plan(src):
                      why=f"Reached its {hs['tgt']} target (2x risk): sell half, the rest follows its 10-day low.")
             hs["half"] = True
             return
-        # The 200-day (medium) only marks a stock as one to exit; the short term decides when (YY, 2 Dec: "medium analysis
-        # is not supposed to be the sole reason for a daily order"). Short term rising (close above its 10-day average):
-        # no sale at market, one GTC limit at the nearest resistance above, so it exits into strength or recovers.
-        s10 = sum(c[-10:]) / 10 if len(c) >= 10 else close
-        if not up and close >= s10:
-            res = sorted(v for v in (sum(c[-20:]) / 20 if len(c) >= 20 else None, sum(c[-50:]) / 50 if len(c) >= 50 else None, s200)
-                         if v and close * 1.01 < v <= close * 1.15)
-            lim = r2(res[0]) if res else bounce_px(s, b, last)
-            h.update(act="Sell", tgt=lim, stop=stop, order=f"Sell {int(h['qty'])} LIMIT {lim} GTC",
-                     why=f"{r2(close)}, under {line} but rising short term (above its 10-day {r2(s10)}): no sale at market; "
-                         f"a GTC limit at {lim} sells into strength. Back above {line} on a close → hold.")
-            return
+        # Under the 200-day is a warning, not a sale (YY, 8 Dec: sells at the bottom on a fixed rule). Tested on 80 past
+        # first signals: the stock was still up a median 1.3% 20 days later, so a holding under its 200-day stays and
+        # leaves only on a close under its stop.
         if not up:
-            n = int(h["qty"])
-            o, lim = sell_lines(n, s, b, last)
-            h.update(act="Sell", tgt=lim, stop=stop, order=o,
-                     _sold=n * last, why=f"{r2(close)}, under {line} and falling short term (under its 10-day {r2(s10)}): it goes, all at once.")
+            h.update(act="Hold", tgt=None, stop=stop,
+                     why=f"{r2(close)}, under {line}: a warning, not a sale. Leaves only on a close under its stop {stop}.")
             return
         h.update(act="Hold", tgt=None, stop=stop, why=f"In its uptrend: closed {r2(close)} above {line}; stop {stop} (close-based).")
 
