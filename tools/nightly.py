@@ -118,8 +118,13 @@ def plan(src):
     held_setups = pst.get("held_setups") or {}
 
     def sell_lines(n, s, b, last, full_limit=False):
-        """All of it at MARKET (YY, 7 Dec: "i rather quit entirely now"; the backtest also exits in full at the next open)."""
-        return f"Sell {n} MARKET now (fills at the 22:30 open)", None
+        """All of it at MARKET, one hour after the open (YY, 8 Dec: the open sells at the day's low). On 81 days after a stop
+        break (31 stocks, Jul-Dec 2026, 30-minute bars) the price an hour after the open beat the open 65% of the time,
+        +0.64% on average; 60% of those days made their low in the first hour."""
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        sgt = "23:30" if datetime.now(ZoneInfo("America/New_York")).utcoffset().total_seconds() == -5 * 3600 else "22:30"
+        return f"Sell {n} MARKET 1 hour after the open ({sgt} SGT)", None
 
     def rule(h, old, held_setups):
         s = h["s"]
