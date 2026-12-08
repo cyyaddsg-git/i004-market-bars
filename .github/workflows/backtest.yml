@@ -3,7 +3,7 @@ name: backtest setup hunter
 # sandbox cannot. Starts on a push that changes the backtest or the hunter, or by hand.
 on:
   push:
-    paths: ["tools/backtest_setups.py", "tools/setups.py", ".github/workflows/backtest.yml"]
+    paths: ["tools/backtest_setups.py", "tools/setups.py", "tools/rule_bench.py", ".github/workflows/backtest.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,11 +16,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: python tools/backtest_setups.py fetch /tmp/bars.csv
+      - run: python tools/rule_bench.py daily /tmp/bars.csv data/rule_bench.json
       - run: python tools/backtest_setups.py run /tmp/bars.csv data/backtest_setups.json
       - run: |
           git config user.name  "i004-bot"
           git config user.email "i004-bot@users.noreply.github.com"
-          git add data/backtest_setups.json
+          git add data/backtest_setups.json data/rule_bench.json
           git diff --staged --quiet || git commit -m "backtest: setup hunter $(date -u +%Y-%m-%d)"
           git pull --rebase --autostash || true
           git push

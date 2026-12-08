@@ -36,11 +36,14 @@ DAYS = 504
 
 
 def fetch(out):
-    syms = json.load(open(os.path.join(os.path.dirname(HERE), "docs", "h", "index.json")))["symbols"] + ["QQQ"]
+    syms = json.load(open(os.path.join(os.path.dirname(HERE), "docs", "h", "index.json")))["symbols"] + ["QQQ", "QLD"]
+    # Weak and fallen names too (YY, 8 Dec), so the tests are not only today's winners.
+    syms += [s for s in ("INTC", "PYPL", "NKE", "BA", "SNOW", "DIS", "WBA", "MRNA", "ZM", "PTON", "RIVN", "LCID", "SNAP", "U",
+                         "ROKU", "ETSY", "SEDG", "ENPH", "PLUG", "CHPT") if s not in syms]
     rows = []
     for s in syms:
         try:
-            u = f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?interval=1d&range=5y"
+            u = f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?interval=1d&range=10y"
             d = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30))
             r = d["chart"]["result"][0]
             q = r["indicators"]["quote"][0]
@@ -73,12 +76,19 @@ CHIPS = {"ADI", "AMAT", "AMD", "ARM", "ASML", "AVGO", "INTC", "KLAC", "LRCX", "M
          "QCOM", "SMCI", "SNDK", "STX", "TER", "TXN", "WDC"}
 
 
-def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyramid=None, early=False, full_core=False, winter=None):
+def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyramid=None, early=False, full_core=False, winter=None,
+        days=DAYS, wide=None, step_core=False, sleeve=None):
+    """wide: setup stops at least `wide` ATR under the close; step_core: in a Down market the QQQ core leaves half the gap
+    per night instead of all at once; sleeve: share of equity held in QLD (a 2x Nasdaq fund) while QLD closes above its
+    50-day average, out at the next open on a close under it (YY, 8 Dec: risk taker, no margin, 2x funds allowed)."""
     B = dict(B)
     q = B.pop("QQQ")
+    lev = B.pop("QLD", None)
+    lev_i = {b["time"]: i for i, b in enumerate(lev)} if lev else {}
+    lev_qty, lev_order = 0, 0
     dates = [b["time"] for b in q]
     idx = {s: {b["time"]: i for i, b in enumerate(v)} for s, v in B.items()}
-    start = len(dates) - DAYS
+    start = max(460, len(dates) - days)
     equity, cash = 100000.0, 100000.0
     pos = {}          # s -> dict(qty, entry, stop, tgt, risk, kind, day, half_done, r_dollars)
     pending = []      # setups found tonight, entered tomorrow
@@ -127,6 +137,15 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
                 n = min(-qqq_order, qqq_qty)
                 cash += n * o * (1 - COST); qqq_qty -= n
             qqq_order = 0
+        if lev_order and d in lev_i:
+            o = lev[lev_i[d]]["open"]
+            if lev_order > 0:
+                n = min(lev_order, int(cash / (o * (1 + COST))))
+                cash -= n * o * (1 + COST); lev_qty += n
+            else:
+                n = min(-lev_order, lev_qty)
+                cash += n * o * (1 - COST); lev_qty -= n
+            lev_order = 0
         # 2. Exits during the day (target) and at the close (stop / trail / time) executed at the next open.
         for s in list(pos):
             p = pos[s]
@@ -180,8 +199,9 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
         # 3. Mark to market.
         held = sum(p["qty"] * (price(s, d) or p["entry"]) for s, p in pos.items())
         qv = qqq_qty * qcl[t]
-        equity = cash + held + qv
-        held += qv
+        lv = lev_qty * lev[lev_i[d]]["close"] if lev_qty and d in lev_i else 0.0
+        equity = cash + held + qv + lv
+        held += qv + lv
         curve.append((d, round(equity, 2), round(held / equity * 100, 1)))
         # 4. Tonight's plan: regime, strong list, setups for tomorrow.
         rg = regime(qcl[:t + 1], early)["state"] if t >= 202 else "down"
@@ -199,12 +219,19 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
                            "hi52": max(x["high"] for x in v[i - 251:i + 1]), "atr": a})
         ranked = S.strong(market)[:10]
         if core:  # QQQ fills the regime target left after the setups, half the gap per night; none in a Down market
-            want = (TARGET[rg] / 100 * equity - (held - qv)) if rg in ("base", "up") else 0
+            want = (TARGET[rg] / 100 * equity - (held - qv - lv)) if rg in ("base", "up") else 0
             want = max(0.0, min(want, 0.25 * equity if rg == "base" else want))
             qqq_order = int((want - qv) / (1 if full_core else 2) / qcl[t]) if abs(want - qv) > 0.02 * equity else 0
             if want == 0 and qqq_qty:
-                qqq_order = -qqq_qty
-        room = TARGET[rg] / 100 * equity - (held - qv)  # setups come first; the QQQ core shrinks to make room
+                qqq_order = -qqq_qty if not step_core else -max(1, qqq_qty // 2)
+        if sleeve and d in lev_i and lev_i[d] >= 50:
+            j = lev_i[d]
+            lc = lev[j]["close"]
+            on = lc > sum(x["close"] for x in lev[j - 49:j + 1]) / 50
+            want_l = int(sleeve * equity / lc) if on else 0
+            if (not on and lev_qty) or (on and abs(want_l - lev_qty) * lc > 0.02 * equity):
+                lev_order = want_l - lev_qty
+        room = TARGET[rg] / 100 * equity - (held - qv - lv)  # setups come first; the QQQ core shrinks to make room
         n_open = len(pos)
         for m in ranked:
             if n_open + len(pending) >= S.MAX_SETUPS[rg]:
@@ -220,6 +247,8 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
             kind, level, stop, why = det
             close = hist[-1]["close"]
             a = S.atr(hist) or close * 0.03
+            if wide:
+                stop = min(stop, S.r2(close - wide * a))
             dip = S.r2(max(level, close - 0.5 * a))
             entry = (close + dip) / 2
             per = entry - stop
@@ -318,6 +347,27 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
            "months": {}, "trades": trades[-40:], "curve": curve[::5]}
     for d, e, _ in curve:
         res["months"][d[:7]] = e
+    yrs, prev = {}, 100000.0
+    for d, e, _ in curve:
+        yrs[d[:4]] = e
+    res["years"] = {}
+    for y in sorted(yrs):
+        res["years"][y] = round((yrs[y] / prev - 1) * 100, 1)
+        prev = yrs[y]
+    qy, qp = {}, qcl[start - 1]
+    for i in range(start, len(dates)):
+        qy[dates[i][:4]] = qcl[i]
+    res["qqq_years"] = {}
+    for y in sorted(qy):
+        res["qqq_years"][y] = round((qy[y] / qp - 1) * 100, 1)
+        qp = qy[y]
+    # longest stretch under a previous high, in sessions
+    pk, run, longest = eq[0], 0, 0
+    for e in eq:
+        run = 0 if e >= pk else run + 1
+        pk = max(pk, e)
+        longest = max(longest, run)
+    res["longest_under_high_days"] = longest
     S.RISK, S.CAP, TARGET["base"] = dict(normal[0]), normal[1], normal[2]
     return res
 
@@ -369,6 +419,16 @@ def run(bars_csv, out_json):
     # sizing (1% risk, 10% per stock, Base 50%) from December to March.
     out["bold_winter_balanced"] = sim(B, True, breakeven=True, rebound=True,
                                       winter=dict(risk={"down": 0.01, "base": 0.01, "up": 0.02}, cap=0.10, base=50))
+    # YY, 8 Dec: "I'm a risk taker; your mechanism sells everything on a scare, then earns back small." Race Bold against
+    # a Risk-taker goal over 2 years and over the longest window the bars allow (2020 crash and 2022 bear included):
+    # one close steps the market up (as fast as it steps down), the QQQ core leaves in steps, setup stops at least
+    # 2.5 ATR wide, and up to 10% in a 2x Nasdaq fund (QLD, no margin) while it holds above its 50-day.
+    for span, nd in (("2y", DAYS), ("long", 2000)):
+        out[f"race_bold_{span}"] = sim(B, True, breakeven=True, rebound=True, days=nd)
+        out[f"race_risk_taker_{span}"] = sim(B, True, breakeven=True, rebound=True, days=nd, early=True, step_core=True,
+                                             wide=2.5, sleeve=0.10)
+        out[f"race_risk_taker_no_sleeve_{span}"] = sim(B, True, breakeven=True, rebound=True, days=nd, early=True,
+                                                       step_core=True, wide=2.5)
     S.RISK, S.CAP, TARGET["base"] = base_risk, base_cap, base_target
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
