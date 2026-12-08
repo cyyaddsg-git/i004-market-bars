@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The whole nightly plan as one program: data in, orders out. Same prices always give the same orders.
 
-    python tools/nightly.py IN_DIR OUT_JSON [--goal careful|balanced|bold] [--risk 0.5]
+    python tools/nightly.py IN_DIR OUT_JSON [--goal careful|balanced|bold|risk] [--risk 0.5]
 
 IN_DIR (fetched by the 21:40 SGT task just before it runs this):
     balance.json      get_account_balance            positions.json   get_account_positions
@@ -41,9 +41,16 @@ CASH_LIKE = {"SGOV"}
 GOALS = {
     "careful": dict(name="Careful", bt="rebound_only", desc="Stock setups only, no QQQ core: more cash, smaller falls."),
     "balanced": dict(name="Balanced", bt="rebound", desc="Stock setups plus the QQQ core sized by the market, 1% risk per setup."),
-    "bold": dict(name="Bold", bt="turn_3pct_base65", desc="3% risk per setup in Base and Up markets, up to 65% in stocks in Base."),
+    "bold": dict(name="Bold", bt="race_bold_2y", desc="3% risk per setup in Base and Up markets, up to 65% in stocks in Base."),
+    # YY, 8 Dec: "I'm a risk taker; the plan sells everything on a scare, then earns back small." Raced against Bold on
+    # the test bench (265 stocks, 2018-2026): +524% vs +322% long run, +53% vs +50% over 2 years; worst fall -27% vs -30%
+    # long run, -20% vs -17% over 2 years. The 2x-fund sleeve lost in both windows, so it is not in the goal.
+    "risk": dict(name="Risk-taker", bt="race_risk_taker_no_sleeve_2y",
+                 desc="Bold sizing; buys back after one close, the QQQ core leaves in steps, setup stops 2.5 ATR wide. No margin."),
 }
 GOAL = "balanced"
+EARLY = False       # one close past the line steps the market up (Risk-taker)
+STEP_CORE = False   # in a Down market the QQQ core leaves half per night, not all at once (Risk-taker)
 GUARD = False
 
 
@@ -81,7 +88,7 @@ def plan(src):
     # Monthly layer: the regime.
     q = B["QQQ"]
     qc = [x[3] for x in q]
-    rg = regime(qc)
+    rg = regime(qc, EARLY)
     state = rg["state"]
     qpre = live_price(snaps.get("QQQ"), qc[-1])
     qmove = (qpre / qc[-1] - 1) * 100
@@ -143,8 +150,22 @@ def plan(src):
         up = (close > ipo[s]["buy1"]) if s in ipo else (s200 is not None and close > s200)
         line = f"{'its first-day close ' + str(ipo[s]['buy1']) if s in ipo else ('its 200-day ' + str(r2(s200)) if s200 else 'no 200-day')}"
         if stop is not None and close < stop:
+            # Bench 8 Dec (265 stocks, 2016-2026): after a stop break with a red pre-market, waiting up to 5 sessions beat
+            # selling at the open by +1.58% out-of-sample (543 cases, better 55%; +0.78% before 2025). The wait ends early
+            # on a close 2 ATR under the break close (then out the next morning). Green or flat pre-market: sell as usual.
+            w = old.get("wait")
+            if not w and last < close * 0.997 and b:
+                w = {"from": b[-1][0], "close": r2(close), "hard": r2(close - 2 * a)}
+            if w:
+                days = sum(1 for x in b if x[0] > w["from"])
+                if days < 5 and close >= w["hard"]:
+                    h.update(act="Hold", tgt=None, stop=stop, wait=w,
+                             why=f"Closed {r2(close)} under its stop {stop} on {w['from']}, but the pre-market was red: waiting up to "
+                                 f"5 sessions ({days} so far). Sells on a close under {w['hard']} or after day 5.")
+                    return
             o, lim = sell_lines(int(h["qty"]), s, b, last)
-            h.update(act="Sell", tgt=lim, stop=stop, order=o, _sold=h["mv"], why=f"Closed {r2(close)} under its stop {stop}: full exit.")
+            h.update(act="Sell", tgt=lim, stop=stop, order=o, _sold=h["mv"],
+                     why=f"Closed {r2(close)} under its stop {stop}: full exit." + (" The 5-session wait is over." if w else ""))
             return
         hs = held_setups.get(s)
         if hs and hs.get("kind") == "Rebound":  # its own exits, not the trend rules: target, stop, 7 sessions
@@ -192,9 +213,11 @@ def plan(src):
     want_q = 0.0 if size_state == "down" or no_core else max(0.0, min(target - stocks_ex(), 0.25 * net if size_state == "base" else target))
     if qh and qv > want_q + 0.02 * net:
         n = int(qh["qty"]) if want_q == 0 else int(min(qh["qty"], math.ceil((qv - want_q) / 2 / qh["last"])))
+        if STEP_CORE and want_q == 0 and qv > 0.03 * net:
+            n = max(1, math.ceil(qh["qty"] / 2))  # Risk-taker: half tonight, the rest on the next night that still says Down
         o, lim = sell_lines(n, "QQQ", q, qh["last"])
         qh.update(act="Sell" if n == qh["qty"] else "Trim", tgt=lim, stop=None, order=o, _sold=n * qh["last"],
-                  why="Careful goal: no QQQ core, the cash waits for stock setups." if no_core else f"Index core above its {TARGET[size_state]}% share: {('all out in a Down market' if size_state == 'down' else f'all out: your other stocks already fill the {TARGET[size_state]}% {size_state.title()} cap') if want_q == 0 else f'sell {n}, half the excess'}.")
+                  why="Careful goal: no QQQ core, the cash waits for stock setups." if no_core else f"Index core above its {TARGET[size_state]}% share: {('all out in a Down market' if size_state == 'down' else f'all out: your other stocks already fill the {TARGET[size_state]}% {size_state.title()} cap') if want_q == 0 else f'sell {n}, half the excess'}." + (" Risk-taker: half per night." if STEP_CORE and want_q == 0 and n < qh["qty"] else ""))
     elif qh:
         qh.update(act="Hold", tgt=None, stop=None, why=f"Index core, sized by the {size_state.title()} market target.")
 
@@ -288,7 +311,7 @@ def plan(src):
                strategy=dict(asof=today.strftime("%-d %b"), ver=1, peak=round(peak, 2), guard=guard, headline=headline[:90], regime={"state": state, "target": TARGET[state], "ma20": rg["ma20"], "ma200": rg["ma200"]},
                              goal=goal, turn=f"QQQ closes above {lvl:.1f} two days in a row", reasons=[], risk="",
                              buys=buys, ipo=list(ipo.values()), held_setups={k: v for k, v in held_setups.items() if k in held or k in {b['s'] for b in buys}},
-                             changes=changes, rebuy=rebuy, watch=watch, noRebuy=pst.get("noRebuy", ["BULL", "ORBS", "OPEN", "LIDR", "CHA", "PLTU"]),
+                             changes=changes, rebuy=rebuy, watch=watch, noRebuy=pst.get("noRebuy", ["BULL", "ORBS", "OPEN", "LIDR", "CHA"]),
                              exposure={"now": round(stocks_now / net * 100, 1), "target": TARGET[state], "whole": round(net, 2)},
                              other={"acct": "E*Trade", "asof": et.get("asof"), "cash": e_cash, "holdings": E} if E else None))
     return acc
@@ -305,9 +328,12 @@ def main():
     if "--goal" in sys.argv:
         GOAL = sys.argv[sys.argv.index("--goal") + 1]
         assert GOAL in GOALS, f"goal must be one of {list(GOALS)}"
-        if GOAL == "bold":
+        if GOAL in ("bold", "risk"):
             SU.RISK, SU.CAP = {"down": 0.01, "base": 0.03, "up": 0.03}, 0.20
             TARGET["base"] = 65
+        if GOAL == "risk":
+            global EARLY, STEP_CORE
+            SU.WIDE, EARLY, STEP_CORE = 2.5, True, True
     acc = plan(sys.argv[1])
     g = GOALS[GOAL]
     try:

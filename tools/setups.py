@@ -32,6 +32,7 @@ import sys
 MAX_SETUPS = {"down": 2, "base": 3, "up": 4}
 RISK = {"down": 0.01, "base": 0.01, "up": 0.02}
 CAP = 0.10
+WIDE = None  # Risk-taker goal (bench 8 Dec): Breakout/Pullback stops at least WIDE ATR under the close
 PREF = re.compile(r"^[A-Z]{3,5}[LMNOPZ]$")  # preferred and note lines in the list (AGNCL, HBANZ...)
 
 
@@ -160,6 +161,8 @@ def find(market, bars, snaps, net, regime, held=(), ipos=(), room=None):
         if pre <= stop:
             continue  # already under the stop
         a = atr(b) or close * 0.03
+        if WIDE and kind != "IPO":
+            stop = r2(min(stop, close - WIDE * a))
         dip = r2(max(level, close - 0.5 * a)) if kind != "IPO" else r2(max(level * 1.02, close - 0.5 * a))
         entry = (pre + dip) / 2
         per = entry - stop

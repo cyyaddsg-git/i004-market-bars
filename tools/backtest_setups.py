@@ -77,7 +77,7 @@ CHIPS = {"ADI", "AMAT", "AMD", "ARM", "ASML", "AVGO", "INTC", "KLAC", "LRCX", "M
 
 
 def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyramid=None, early=False, full_core=False, winter=None,
-        days=DAYS, wide=None, step_core=False, sleeve=None):
+        days=DAYS, wide=None, step_core=False, sleeve=None, no_trend_setups=False):
     """wide: setup stops at least `wide` ATR under the close; step_core: in a Down market the QQQ core leaves half the gap
     per night instead of all at once; sleeve: share of equity held in QLD (a 2x Nasdaq fund) while QLD closes above its
     50-day average, out at the next open on a close under it (YY, 8 Dec: risk taker, no margin, 2x funds allowed)."""
@@ -245,6 +245,8 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
             if not det:
                 continue
             kind, level, stop, why = det
+            if no_trend_setups:  # bench 8 Dec: Breakout and Pullback buys did not beat QQQ out-of-sample
+                continue
             close = hist[-1]["close"]
             a = S.atr(hist) or close * 0.03
             if wide:
@@ -429,6 +431,9 @@ def run(bars_csv, out_json):
                                              wide=2.5, sleeve=0.10)
         out[f"race_risk_taker_no_sleeve_{span}"] = sim(B, True, breakeven=True, rebound=True, days=nd, early=True,
                                                        step_core=True, wide=2.5)
+        # Bench 8 Dec: Breakout/Pullback buys lost to QQQ out-of-sample; does the whole account do better without them?
+        out[f"race_risk_taker_no_trend_setups_{span}"] = sim(B, True, breakeven=True, rebound=True, days=nd, early=True,
+                                                             step_core=True, wide=2.5, no_trend_setups=True)
     S.RISK, S.CAP, TARGET["base"] = base_risk, base_cap, base_target
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
