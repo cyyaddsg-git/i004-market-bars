@@ -77,10 +77,15 @@ CHIPS = {"ADI", "AMAT", "AMD", "ARM", "ASML", "AVGO", "INTC", "KLAC", "LRCX", "M
 
 
 def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyramid=None, early=False, full_core=False, winter=None,
-        days=DAYS, wide=None, step_core=False, sleeve=None, no_trend_setups=False):
+        days=DAYS, wide=None, step_core=False, sleeve=None, no_trend_setups=False, dial=False):
     """wide: setup stops at least `wide` ATR under the close; step_core: in a Down market the QQQ core leaves half the gap
     per night instead of all at once; sleeve: share of equity held in QLD (a 2x Nasdaq fund) while QLD closes above its
-    50-day average, out at the next open on a close under it (YY, 8 Dec: risk taker, no margin, 2x funds allowed)."""
+    50-day average, out at the next open on a close under it (YY, 8 Dec: risk taker, no margin, 2x funds allowed).
+    dial (YY, 9 Dec: the all-or-nothing Down switch dumped stocks in one night): the market state becomes a 0-5 score,
+    one point each for QQQ above its 20-day, its 20-day rising over 5 sessions, QQQ above its 50-day, above its 200-day,
+    and more than half of the stock list above its own 50-day. Stocks target 25% + 12% a point (25..85%); score 0-1
+    sizes as Down, 2-3 as Base, 4-5 as Up. The QQQ core fills the target left after the setups (at most 25% of the
+    account below 4 points, none at 0) and moves half the gap a night, both ways."""
     B = dict(B)
     q = B.pop("QQQ")
     lev = B.pop("QLD", None)
@@ -93,6 +98,7 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
     pos = {}          # s -> dict(qty, entry, stop, tgt, risk, kind, day, half_done, r_dollars)
     pending = []      # setups found tonight, entered tomorrow
     qqq_qty, qqq_order = 0, 0   # the index core in Base/Up (full plan only)
+    core_sells = 0
     trades, curve = [], []
     qcl = [b["close"] for b in q]
 
@@ -135,6 +141,7 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
                 cash -= n * o * (1 + COST); qqq_qty += n
             else:
                 n = min(-qqq_order, qqq_qty)
+                core_sells += 1
                 cash += n * o * (1 - COST); qqq_qty -= n
             qqq_order = 0
         if lev_order and d in lev_i:
@@ -218,7 +225,21 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
             market.append({"s": s, "p": v[i]["close"], "s20": sum(c[-20:]) / 20, "s50": sum(c[-50:]) / 50, "s200": sum(c) / 200,
                            "hi52": max(x["high"] for x in v[i - 251:i + 1]), "atr": a})
         ranked = S.strong(market)[:10]
-        if core:  # QQQ fills the regime target left after the setups, half the gap per night; none in a Down market
+        tgt_pct, score = TARGET[rg], None
+        if dial and t >= 260 and market:
+            s20, s20_5 = sum(qcl[t - 19:t + 1]) / 20, sum(qcl[t - 24:t - 4]) / 20
+            s50, s200 = sum(qcl[t - 49:t + 1]) / 50, sum(qcl[t - 199:t + 1]) / 200
+            breadth = sum(m["p"] > m["s50"] for m in market) / len(market)
+            score = int(qcl[t] > s20) + int(s20 > s20_5) + int(qcl[t] > s50) + int(qcl[t] > s200) + int(breadth > 0.5)
+            tgt_pct = 25 + 12 * score
+            rg = "down" if score <= 1 else "base" if score <= 3 else "up"
+        if core and score is not None:
+            want = 0.0 if score == 0 else tgt_pct / 100 * equity - (held - qv - lv)
+            want = max(0.0, min(want, 0.25 * equity if score <= 3 else want))
+            qqq_order = int((want - qv) / 2 / qcl[t]) if abs(want - qv) > 0.02 * equity else 0
+            if want == 0 and qqq_qty:
+                qqq_order = -max(1, qqq_qty // 2)
+        elif core:  # QQQ fills the regime target left after the setups, half the gap per night; none in a Down market
             want = (TARGET[rg] / 100 * equity - (held - qv - lv)) if rg in ("base", "up") else 0
             want = max(0.0, min(want, 0.25 * equity if rg == "base" else want))
             qqq_order = int((want - qv) / (1 if full_core else 2) / qcl[t]) if abs(want - qv) > 0.02 * equity else 0
@@ -231,7 +252,7 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
             want_l = int(sleeve * equity / lc) if on else 0
             if (not on and lev_qty) or (on and abs(want_l - lev_qty) * lc > 0.02 * equity):
                 lev_order = want_l - lev_qty
-        room = TARGET[rg] / 100 * equity - (held - qv - lv)  # setups come first; the QQQ core shrinks to make room
+        room = tgt_pct / 100 * equity - (held - qv - lv)  # setups come first; the QQQ core shrinks to make room
         n_open = len(pos)
         for m in ranked:
             if n_open + len(pending) >= S.MAX_SETUPS[rg]:
@@ -370,6 +391,7 @@ def sim(B, core, breakeven=False, guard=False, rebound=False, panic=None, pyrami
         pk = max(pk, e)
         longest = max(longest, run)
     res["longest_under_high_days"] = longest
+    res["core_sells"] = core_sells
     S.RISK, S.CAP, TARGET["base"] = dict(normal[0]), normal[1], normal[2]
     return res
 
@@ -434,6 +456,11 @@ def run(bars_csv, out_json):
         # Bench 8 Dec: Breakout/Pullback buys lost to QQQ out-of-sample; does the whole account do better without them?
         out[f"race_risk_taker_no_trend_setups_{span}"] = sim(B, True, breakeven=True, rebound=True, days=nd, early=True,
                                                              step_core=True, wide=2.5, no_trend_setups=True)
+        # YY, 9 Dec: a market dial instead of the Down/Base/Up switch. Pre-registered: the dial goes live for a goal only
+        # if it beats that goal's race above in BOTH windows on return, with a worst fall at most 3 points deeper.
+        out[f"race_risk_taker_dial_{span}"] = sim(B, True, breakeven=True, rebound=True, days=nd, early=True,
+                                                  step_core=True, wide=2.5, dial=True)
+        out[f"race_bold_dial_{span}"] = sim(B, True, breakeven=True, rebound=True, days=nd, dial=True)
     S.RISK, S.CAP, TARGET["base"] = base_risk, base_cap, base_target
     json.dump(out, open(out_json, "w"))
     for k, res in out.items():
