@@ -80,7 +80,7 @@ def daily_tests(B):
         return None if i is None or j is None else (q[j]["close"] / q[i][k0] - 1) * 100
 
     T = {k: [] for k in ("stop_exit_sell_vs_hold20", "stop_exit_green_premarket_sell_open", "stop_exit_red_premarket_sell_open",
-                         "stop_exit_red_wait5_vs_open", "trend_exit_under200_vs_hold20", "entry_breakout_vs_qqq",
+                         "stop_exit_red_wait5_vs_open", "stop_exit_any_wait5_vs_open", "trend_exit_under200_vs_hold20", "entry_breakout_vs_qqq",
                          "entry_pullback_vs_qqq", "entry_rebound_vs_qqq", "qqq_down_sell_vs_hold20")}
     for s, b in B.items():
         if s in ("QQQ", "QLD") or len(b) < 260:
@@ -103,6 +103,7 @@ def daily_tests(B):
                     if b[k]["close"] < hard:
                         w5 = (b[min(k + 1, len(b) - 1)]["open"] / o - 1) * 100
                         break
+                T["stop_exit_any_wait5_vs_open"].append((d, w5, w5))  # live from 10 Dec: wait whatever the pre-market
                 if gap > 0.003:
                     T["stop_exit_green_premarket_sell_open"].append((d, -w5, 0.0))
                 elif gap < -0.003:

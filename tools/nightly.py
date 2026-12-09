@@ -150,18 +150,19 @@ def plan(src):
         up = (close > ipo[s]["buy1"]) if s in ipo else (s200 is not None and close > s200)
         line = f"{'its first-day close ' + str(ipo[s]['buy1']) if s in ipo else ('its 200-day ' + str(r2(s200)) if s200 else 'no 200-day')}"
         if stop is not None and close < stop:
-            # Bench 8 Dec (265 stocks, 2016-2026): after a stop break with a red pre-market, waiting up to 5 sessions beat
-            # selling at the open by +1.58% out-of-sample (543 cases, better 55%; +0.78% before 2025). The wait ends early
-            # on a close 2 ATR under the break close (then out the next morning). Green or flat pre-market: sell as usual.
+            # Bench 8 Dec (265 stocks, 2016-2026): after a stop break, waiting up to 5 sessions beat selling at the open
+            # out-of-sample both after a red pre-market (+1.58%, 543 cases) and a green one (+0.48%, 693 cases). Live for
+            # every stop break from 10 Dec (YY: the plan kept selling at the low). The wait ends early on a close 2 ATR
+            # under the break close (then out the next morning).
             w = old.get("wait")
-            if not w and last < close * 0.997 and b:
+            if not w and b:
                 w = {"from": b[-1][0], "close": r2(close), "hard": r2(close - 2 * a)}
             if w:
                 days = sum(1 for x in b if x[0] > w["from"])
                 if days < 5 and close >= w["hard"]:
                     h.update(act="Hold", tgt=None, stop=stop, wait=w,
-                             why=f"Closed {r2(close)} under its stop {stop} on {w['from']}, but the pre-market was red: waiting up to "
-                                 f"5 sessions ({days} so far). Sells on a close under {w['hard']} or after day 5.")
+                             why=f"Closed {r2(close)} under its stop {stop} on {w['from']}: waiting up to 5 sessions ({days} so far), "
+                                 f"since selling the next morning tested worse. Sells on a close under {w['hard']} or after day 5.")
                     return
             o, lim = sell_lines(int(h["qty"]), s, b, last)
             h.update(act="Sell", tgt=lim, stop=stop, order=o, _sold=h["mv"],
