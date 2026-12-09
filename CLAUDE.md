@@ -6,6 +6,7 @@ YY reads on a phone and does not want walls of text.
 - Show data as a picture inside the i004 Desk (https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a) only. Never send chart images, screenshots or files into the chat (no intermediate snapshots), whatever a task says. No tables unless asked.
 - Lead with the answer. No background, no "why", no option lists unless YY asks.
 - Ask at most one question, as a yes/no or pick-one.
+- Both places, every time (YY, 9 Dec: until the plan proves it earns): every plan, check and review goes to the chat as text AND to the Desk. The chat reply must stand on its own; never just say "see the Desk".
 - Every order or action line gets one short sentence saying why (YY, 9 Dec), e.g. "Sell 30 NVDA at 23:30 — it closed under its 140 stop and pre-market is green, so no wait."
 
 ## Names YY knows — use only these
