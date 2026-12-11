@@ -24,6 +24,7 @@ No account data is stored here: the numbers come in at run time and go to the pr
 """
 from __future__ import annotations
 
+import datetime as _dt
 import json
 import math
 import os
@@ -50,6 +51,7 @@ GOALS = {
 }
 GOAL = "balanced"
 EARLY = False       # one close past the line steps the market up (Risk-taker)
+KEEP_CORE_UNTIL = "2026-12-26"  # two-week trial (YY, 11 Dec): only close-based stops sell; the QQQ core is not timed
 STEP_CORE = False   # in a Down market the QQQ core leaves half per night, not all at once (Risk-taker)
 GUARD = False
 
@@ -212,7 +214,9 @@ def plan(src):
     qv = qh["mv"] if qh else 0.0
     no_core = GOAL == "careful"
     want_q = 0.0 if size_state == "down" or no_core else max(0.0, min(target - stocks_ex(), 0.25 * net if size_state == "base" else target))
-    if qh and qv > want_q + 0.02 * net:
+    if qh and _dt.date.today().isoformat() <= KEEP_CORE_UNTIL:
+        qh.update(act="Hold", tgt=None, stop=None, why="Kept in the two-week trial: its sale would be market timing, not a stop.")
+    elif qh and qv > want_q + 0.02 * net:
         n = int(qh["qty"]) if want_q == 0 else int(min(qh["qty"], math.ceil((qv - want_q) / 2 / qh["last"])))
         if STEP_CORE and want_q == 0 and qv > 0.03 * net:
             n = max(1, math.ceil(qh["qty"] / 2))  # Risk-taker: half tonight, the rest on the next night that still says Down

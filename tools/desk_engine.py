@@ -138,7 +138,8 @@ def check(acc: dict, prev: dict | None = None) -> list[str]:
     else:
         ex, tg = exposure(acc), rg.get("target") or TARGET[rg["state"]]   # the chosen goal may move the cap (Bold: Base 65)
         sells = [h for h in H if h.get("act") in ("Sell", "Trim")]
-        if ex > tg + 5 and not sells:
+        trial = any("two-week trial" in (h.get("why") or "") for h in H)  # 11-26 Dec: only stops sell (YY, 11 Dec)
+        if ex > tg + 5 and not sells and not trial:
             err.append(f"{ex}% in stocks is over the {tg}% target but nothing sells")
         cap = max(0.0, step(acc, tg)) * 1.25
         # Only the index core moves by steps; a stock's own exit (stop, trend) sells in full at the open (YY, 7 Dec).
