@@ -26,6 +26,5 @@ If the `jerrykid` folder is available, merge `SPEC-UPDATE.md` from this repo int
 
 ## Open items (11 Dec, carried over a session clear)
 
-- YY's call on 11 Dec: "Friday goes lower". Check it against Friday's close and log it on the Desk next to the plan's call, with the $ result.
 - QQQ is held through the trial by the program itself (until 26 Dec); the Desk shows it as Hold.
 - Not done yet, offer once if it comes up: charts on the E*Trade rows; keeping Search questions on the Desk.
