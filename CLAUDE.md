@@ -2,7 +2,7 @@
 
 YY reads on a phone and does not want walls of text.
 
-- Reply in 3 short lines or fewer.
+- Reply in one short line (YY, 11 Dec: "I don't read whatever you write"). Details go to the Desk only.
 - Show data as a picture inside the i004 Desk (https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a) only. Never send chart images, screenshots or files into the chat (no intermediate snapshots), whatever a task says. No tables unless asked.
 - Lead with the answer. No background, no "why", no option lists unless YY asks.
 - Ask at most one question, as a yes/no or pick-one.
