@@ -60,7 +60,9 @@ def main():
            "note": ("Your plan (15 Dec): sell everything in the sell zone while QQQ is still in the middle; buy back in the "
                     "second fall's buy-back zone. Sizes come from the past two seasons only (2 cases): the price lines "
                     "decide, the dates only guide. The middle's high so far is " + f"{hi[1]} ({hi[0]}), {(hi[1] / lo1 - 1) * 100:+.1f}% "
-                    f"from the fall-1 low, already above both past middles (+6.8%, +8.3%): fall 2 may have started from it.")}
+                    f"from the fall-1 low, already above both past middles (+6.8%, +8.3%): fall 2 may have started from it. "
+                    "YY's call (15 Dec): the middle peaks around New Year or 26 Dec, so the sell-everything rule starts "
+                    "after the trial review on 26 Dec. Past middles peaked 28 Jan and 19 Feb.")}
     json.dump(out, open(sys.argv[2], "w"), ensure_ascii=False)
     print(call)
 
