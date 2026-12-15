@@ -84,7 +84,8 @@ def daily_tests(B):
                          "entry_pullback_vs_qqq", "entry_rebound_vs_qqq", "qqq_down_sell_vs_hold20",
                          "trim_half_at_20d_high_down_vs_hold20", "trim_half_at_20day_avg_down_vs_hold20",
                          "trim_half_at_20d_high_any_vs_hold20", "trim_half_at_20d_high_qqq_under200_vs_hold20",
-                         "trim_half_at_20day_avg_qqq_under200_vs_hold20")}
+                         "trim_half_at_20day_avg_qqq_under200_vs_hold20", "trim_half_after_strong_new_high_vs_hold10",
+                         "trim_half_after_faded_new_high_vs_hold10")}
     for s, b in B.items():
         if s in ("QQQ", "QLD") or len(b) < 260:
             continue
@@ -141,6 +142,19 @@ def daily_tests(B):
                             T[name].append((b[k]["time"], 50 * (px - later) / px - 50 * COST, 50 * (later / px - 1) - 50 * COST))
                             last_trim[name] = i
                             break
+            # Target day (YY, 15 Dec: ANT ran through its target; sell half, or hold because it keeps rising?). A day up 3%+
+            # that trades above its 20-day high: strong = closes in the top quarter of its range and above that high;
+            # faded = closes in the bottom 40% of its range. Selling half at the next open vs holding 10 sessions.
+            hi20p = max(x["high"] for x in b[i - 20:i])
+            rng = b[i]["high"] - b[i]["low"]
+            if c[i] >= c[i - 1] * 1.03 and b[i]["high"] > hi20p and rng > 0 and i - last_trim.get("tday", -99) > 10:
+                pos = (c[i] - b[i]["low"]) / rng
+                name = ("trim_half_after_strong_new_high_vs_hold10" if pos >= 0.75 and c[i] > hi20p else
+                        "trim_half_after_faded_new_high_vs_hold10" if pos <= 0.4 else None)
+                if name:
+                    later = b[i + 10]["close"]
+                    T[name].append((d, 50 * (o - later) / o - 50 * COST, 50 * (later / o - 1) - 50 * COST))
+                    last_trim["tday"] = i
             # Entries: the setup finder's rules on every strong stock, held as the plan does (stop on a close, 10
             # sessions; Rebound: its target, 7 sessions), against QQQ over the same days.
             m = {"s": s, "p": c[i], "s20": sum(c[i - 19:i + 1]) / 20, "s50": sum(c[i - 49:i + 1]) / 50, "s200": s200,
