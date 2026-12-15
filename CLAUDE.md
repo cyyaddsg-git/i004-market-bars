@@ -28,3 +28,10 @@ If the `jerrykid` folder is available, merge `SPEC-UPDATE.md` from this repo int
 
 - QQQ is held through the trial by the program itself (until 26 Dec); the Desk shows it as Hold.
 - Not done yet, offer once if it comes up: charts on the E*Trade rows; keeping Search questions on the Desk.
+
+## Open items (15 Dec, carried over a session clear)
+
+- Fall map (YY's plan, 15 Dec), on the Desk's Today tab and updated by the after-close review: this season's first fall was 6 Oct–20 Nov (−20%, 759.66 → 608.45); QQQ is in the middle. Sell everything in the sell zone (650–672) while still in the middle; a close under 608.45 starts the second fall; buy back at 583–594. The sell-everything rule starts only after the 26 Dec trial review (YY's call: the middle peaks around New Year or 26 Dec). My view: the middle's high may already be 672 (3 Dec).
+- Three lines decide everything (15 Dec): QQQ close above 657 = recovery back on; close under 608.45 = second fall; a stock under its stop = it sells. YY is tired of repeating the same nightly talk for a month. Open question to YY: cut the nightly messages to one line ("no line crossed" + distance to each line) until a line is crossed.
+- Upside targets: the three bought setups sell half on a close at their target (ANT 126.56, ROIV 49.03, ARGX 1505.17). Selling half of the other stocks into bounces was tested 15 Dec and lost money on average, in every version.
+- Not tested yet: an inverse fund entered on a close under 608.45 (the way to make money in the second fall). Offered once; YY did not answer.
