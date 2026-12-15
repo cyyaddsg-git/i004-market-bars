@@ -189,11 +189,14 @@ def plan(src):
         # Under the 200-day is a warning, not a sale (YY, 8 Dec: sells at the bottom on a fixed rule). Tested on 80 past
         # first signals: the stock was still up a median 1.3% 20 days later, so a holding under its 200-day stays and
         # leaves only on a close under its stop.
+        # A bought setup keeps its upside target on the Hold row (YY, 15 Dec: "there is no uphill sell target").
+        tgt = hs["tgt"] if hs and hs.get("tgt") and not hs.get("half") else None
+        up_line = f" Sells half on a close at its target {tgt}." if tgt else ""
         if not up:
-            h.update(act="Hold", tgt=None, stop=stop,
-                     why=f"{r2(close)}, under {line}: a warning, not a sale. Leaves only on a close under its stop {stop}.")
+            h.update(act="Hold", tgt=tgt, stop=stop,
+                     why=f"{r2(close)}, under {line}: a warning, not a sale. Leaves only on a close under its stop {stop}." + up_line)
             return
-        h.update(act="Hold", tgt=None, stop=stop, why=f"In its uptrend: closed {r2(close)} above {line}; stop {stop} (close-based).")
+        h.update(act="Hold", tgt=tgt, stop=stop, why=f"In its uptrend: closed {r2(close)} above {line}; stop {stop} (close-based)." + up_line)
 
     for h in H:
         if h["s"] in CASH_LIKE:
@@ -275,6 +278,8 @@ def plan(src):
         po = p.get("order") or p.get("act")
         if po != o:
             changes.append({"s": h["s"], "t": f"{po or 'none'} → {o}"})
+        elif p and p.get("tgt") != h.get("tgt"):
+            changes.append({"s": h["s"], "t": f"{o}: target {p.get('tgt') or 'none'} → {h.get('tgt') or 'none'}"})
     prev_b = {b["s"] for b in pst.get("buys") or []}
     for b in buys:
         if b["s"] not in prev_b:
