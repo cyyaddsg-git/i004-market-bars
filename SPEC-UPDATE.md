@@ -1,145 +1,214 @@
-# NASDAQ spec — update, 26 Oct 2026
+# NASDAQ spec: restructured, 16 Dec 2026
 
-Merge into the NASDAQ spec in the Mac `jerrykid` folder, then delete this file.
+Merge into the NASDAQ spec in the Mac `jerrykid` folder, then delete this file. This version **replaces the spec's
+structure**: Goals → Engines → Presents, with each part tied to the code that builds it, the data it reads and writes,
+how it is measured, and what is still missing. The dated change log from 26 Oct to 15 Dec is kept, shortened, in §8.
 
-## Desk — 4 tabs (27 Oct 2026)
+How to use this spec in development:
+- Every part has an ID (G1, E3, P2…). Name the ID in each commit, task and Desk note that changes that part.
+- A part is **done** only when its "Measured by" line has a result on the Desk, not when its code runs.
+- A rule changes only after the rule bench (§5.3) says KEEP: out-of-sample n ≥ 100, average > 0, better > 50%.
+- Status words: **live** (runs every day), **partial** (some of it runs), **planned** (no code yet).
 
-- **Market** — how is the market today: QQQ live with today's 5-minute line, SPY, SMH, 12 key stocks as a heat grid, sectors, big movers (> $2B), top 5 headlines (refreshed each morning).
-- **Card** (3 Nov) — top: today's action for the account (sell now · limit sell at target · hold, with the stocks and dollar amounts; all targets vs all stops). Then each stock: live price, one action (SELL NOW / SELL AT target / SELL HALF AT target / HOLD / HOLD · ODDS WEAK), target vs stop in % and $, and the reason: how the same target/stop plan did on the stock's last ~14 months (target first %, stop first %, average 20-day result → wait for the target or sell now), plus Claude's one-line why. Bottom: Ask Claude box (× to clear, clears after sending, no example questions; replies as ANSWER · bullets · RISK).
-- **Search** — one box. A ticker shows (29 Oct): live price; odds of hitting target vs stop in 20 trading days; news and Claude's read (verdict + 3 bullets from headlines and live data); Street view (analyst ratings and target, big-order money flow, earnings); chart levels and 1D/1W/1M confidence folded. A question goes to Claude, which must fetch live quotes, odds, analysts and news before answering. Buy ideas folded below.
-- **Sim** — paper account that follows the daily market call: P&L, curve, direction/range hit rates, worst drop, current paper holdings, full order history, per-stock accuracy, recent calls.
+---
 
-Ledger (public site) retired 27 Oct 2026.
+## 1. Goals
 
-## Daily timing (SGT, weekdays)
+### G1. Predict each stock: 1D, 1W and 1M direction and a target price, at over 70% accuracy
 
-06:10 Ledger data rebuild → 08:00 yesterday's calls scored → 09:00 Ledger Market card → 09:25 Desk Card and Track refreshed, plus market and per-stock headlines. Account and prices are live whenever the Desk is open.
+| Horizon | Call | Target price | Measured now (out of sample) |
+|---|---|---|---|
+| 1D | up / down | day range (band) | direction 49%, band 78% |
+| 1W (5 sessions) | up / down | week range | not scored yet |
+| 1M (20 sessions) | up / down | month range | direction 52% |
+| 1Y | (context only) | none | direction 59% |
 
-## Rules
+Honest gap: no horizon is near 70% on direction. A coin is 50%. Published research and our own tests both say a
+call on **every stock every day** will not reach 70%. The path that can:
 
-- Desk never shows on the public Ledger; the Ledger never shows holdings or P&L.
-- Desk Sell/Trim/Hold, target and stop come from Claude's last review (22–23 Oct) until a daily review is added.
-- Replies to YY: 3 short lines, picture over text, only the tab names above.
+1. **Confidence gate.** Each call gets a calibrated probability (the share of past calls at that score that were right).
+   Only calls at ≥ 70% are shown as a prediction; the rest read "no edge today". Report two numbers per horizon:
+   accuracy of the shown calls, and **coverage** (share of stock-days that got a call). Goal: accuracy ≥ 70% at coverage ≥ 20%.
+2. **Ranges before points.** The target price is a range with a stated hit rate (the band is already 78% at 1D).
+   A single price is shown only as the middle of the range.
+3. **Score every call.** Every published call is logged before the move and settled after it (no back-filling).
 
-## Open
+Built by: `engine/horizons.py` (1D/5D/1M read: MA20 + ATR14 + hysteresis), `engine/build_horizons.py` (prebuild for
+~250 names), `engine/predictions.py` (log + settle), `engine/score.py` (accuracy per horizon).
+Data: `docs/h/*` (published reads), `data/predictions.csv` (the record), `engine/accuracy.json` (per stock).
+Measured by: settled accuracy and coverage per horizon on the Desk (Sim tab), refreshed daily.
+Status: **partial**. Calls and scoring are live for 1D/1M. No 1W scoring, no calibration, no confidence gate.
+Next: (a) score 1W; (b) add calibration from `predictions.csv`; (c) show the gate on Search and Today; (d) bench
+new features (market regime, sector, volume, news tone) one at a time and keep only those that lift gated accuracy.
 
-1. Done 23 Nov: daily order ticket at 20:40 BKK refreshes Sell/Trim/Hold, target and stop from live Webull data.
-2. Done 27 Oct: Desk Card has In-session; Desk Search has Today (Intraday). Ledger retired.
-3. Search shows full analysis for 273 tickers; others get price only.
+### G2. Predict the market: 1D, 1W, 1M and 1Y direction, read against the past 2–5 years
 
-## Strategy headline and Why (23 Nov)
+| Horizon | Built by | Reference |
+|---|---|---|
+| 1D | regime + pre-market read in the 21:40 plan | last 10 closes vs the 20-day |
+| 1W–1M | regime (`tools/desk_engine.py regime`), October-to-March map (`tools/fallmap.py`) | this season vs 2024–25 and 2025–26 |
+| 1M–6M | `tools/outlook.py` | every year since 2011 replayed from the last month-end |
+| 1Y | 200-day trend + outlook band | 15 years of monthly closes |
 
-- Card: the action card's title is today's strategy headline (max 10 words, e.g. "One-day relief rally, trend still down → sell into the bounce"), then the counts (sell all now · sell part now · sell at target · hold), the condition that flips the plan to buying, and a closed "Why ▸" with the reasons, so the orders stay on the first screen.
-- The reasons live in one place only: the Card's Why. The Market tab stays data (QQQ, key stocks, sectors, news).
-- Scale-out: a holding can be sold part now and the rest on a limit; the Card shows "SELL n NOW · rest @limit".
-- Both read the "strategy" block and "nowQty" in the Desk's private account file, written by the daily order ticket.
+Three lines decide the market call today: QQQ close above 657 = recovery on; close under 608.45 = second fall; the
+20-day (648.96) = Down ↔ Base.
+Data: `data/qqq_monthly.json`, `data/qqq_seasons.json`, Desk `falls.json`, `outlook.json`.
+Measured by: same log-and-settle as G1, on QQQ only, per horizon. Status: **partial** (calls live; not scored).
+Next: log the market call nightly into `predictions.csv` as symbol QQQ and score it like a stock; extend the season
+map from 2 to 5 past seasons (2021–22 to 2025–26) so the fall sizes come from 5 cases, not 2.
 
-## Card layout (24 Nov)
+### G3. Turn predictions plus the user's investment style into one daily action per stock
 
-1. Today: the strategy headline, the condition that turns the plan to buying with a tracker under it (the last 10 QQQ closes as dots against the goal line, the closes still needed, and a recent-low → goal track with today's price, live when Webull is connected), "Why this plan" (closed), and Value · Open loss · Cash.
-2. Orders: exactly what to type into Webull, grouped Sell now · Sell part now · Limit orders (GTC) · Hold, with the rough dollar total per group. Tapping a row opens that stock.
-3. My stocks: each stock shows the same order line, its stop rule ("Close under X → sell at next open") and one short reason. The target-vs-stop bar, past-year odds and chart levels open on tap.
+Inputs: G1 and G2 calls, the holdings (Webull live + E*Trade), the chosen style, the rules in force (§6).
+Styles (Desk goal picker): **Careful · Balanced · Bold · Risk-taker** — each sets risk per trade, stock cap per regime,
+stop width and how fast the plan buys back. Backtest per style on the Desk (return, worst fall, vs QQQ).
+Output: one action per stock (Hold / Sell at close-stop / Sell half at target / Buy setup), each with the exact
+Webull order (type, quantity, price, GTC/DAY) and one sentence of why.
+Built by: `tools/nightly.py` (whole plan, same prices → same orders), `tools/setups.py` (buy setups),
+`tools/preopen_plan.py` (pre-open action/target/stop), `tools/desk_engine.py check` (refuses a plan that disagrees with itself).
+Data: Desk `account.json` and `plan-careful|balanced|bold|risk.json`.
+Measured by: Record (YY's real trades vs plan), plan-buys scorecard, plan vs YY's own calls in $.
+Status: **live**.
 
-## One plan everywhere (24 Nov)
+---
 
-For a stock YY holds, the Card's plan (action, order, stop rule) is the only advice. Search shows it under "You hold", with a link to the Card. Claude's read in Search and Ask must restate that plan and may only disagree in the RISK line. The trend label says where the trend breaks or turns (no action words). The day/week/month ranges show no SELL/HOLD pill for held stocks, and the past-year odds are shown as facts, not as a verdict.
+## 2. Engines
 
-## Review fixes (24 Nov)
+### E1. Chart drawing and projection
+Draws exactly what the engines decide on, nothing decorative, and projects forward with ranges, not lines.
+- Stock chart + levels: `engine/chart.py` (trend levels, stop, target, ladder).
+- Ranges 1D/1W/1M: `engine/horizons.py`.
+- Intraday: `engine/intraday.py` (opening range, VWAP, entry line), `engine/session.py` (in-session card).
+- Market: `tools/fallmap.py` (October to March, hills, hill-2 sell prices per stock), `tools/outlook.py` (6-month band).
+- Hourly session watch (00:13–04:13 SGT): price vs stop, VWAP, range position → Desk database `watch`.
+Status: **live**. Next: one shared chart component on the Desk (same axes, colours and markers on Today, Search, Sim).
 
-- The daily plan alone decides each action. Live prices no longer flip it: a dip under a stop shows a note ("the stop counts at the close"), and a price at the limit shows "check the order filled".
-- Card is one list: Today, then Orders grouped Sell now · Sell part now · Limit orders (GTC) · Hold. Each row shows price, day move, P&L, the order to type and its stop rule. Tapping it shows the reason, target vs stop, past-year odds, day/week/month ranges and a link to Search.
-- Each order row checks Webull's open orders: "✓ In Webull", "Not placed in Webull yet", or what differs (DAY instead of GTC, quantity, price).
-- Search, for a held stock: the plan's stop and limit prices sit on the chart-levels ladder; the trend levels read "Trend turns up above" / "Uptrend breaks under"; the 5-minute entry line is hidden.
+### E2. News compilation and summarization
+- Morning refresh (09:25 SGT): market headlines + per-stock headlines for every holding → Desk `news.json`.
+- Summary: the plan's "News" reason and Search's "Claude's read" (verdict + 3 bullets), always dated and sourced.
+Status: **partial**. Collects and summarizes; does not yet tag cause (earnings, rating change, macro, lockup) or tone.
+Next: (a) tag each item {cause, tone −1..+1, stocks}; (b) feed tone into the G1 bench as a feature — kept only if it lifts gated accuracy; (c) an "unexplained move" flag when a holding moves > 2 ATR with no dated story.
 
-## Today panel (24 Nov)
+### E3. Stock-analyst advisor → action cards
+Reads like a human analyst: trend, levels, setups, Street view (ratings, targets, money flow, earnings dates), news,
+then writes the action card. It may only restate the plan for a held stock and disagree in the RISK line.
+- Nightly plan 21:40 SGT (YY's only decision time), 23:30 quiet watch, 07:08 review with "Tonight's plan (preview)".
+- Same-day trade answer ("should I enter X now?"): entry trigger, target, stop, sell-by time; logged as YY's call.
+Built by: `tools/nightly.py`, `tools/setups.py`, `tools/desk_engine.py`, the scheduled plan/watch/review runs.
+Status: **live**. Next: the card shows G1's confidence next to each action.
 
-The top of the Card is a compact status panel, not an article: a mode chip (Sell mode / Hold mode / Buy mode, Buy once the buy signal is met) with the plan date and a "Why" button on one row; a one-line headline; the buy-signal gauge (dots for closes above the line, a track from the recent low to the line with today's price and the last 10 closes marked); and Value · Open P&L · Cash in one divided row. "Why" opens the reasons inside the panel.
+### E4. Psychologist advisor (planned)
+A coach for decision habits, not a clinical service. Watches YY's trading record and listens to YY's questions; gives
+short, practical advice that makes decisions steadier.
+- Inputs: Record (real fills vs the plan and vs the close), YY's calls log, time of each trade (SGT), messages to the Desk.
+- Detects patterns, each with its $ cost: selling before the close, mid-session overrides, chasing after a gap,
+  moving a stop down, repeated questions on the same stock within a day, trading after a loss.
+- Gives: (a) a weekly habit note (one pattern, its $ cost, one change to try); (b) an in-the-moment reply when a
+  question arrives outside 21:40 ("this is a mid-session decision; your record on those is −$X; the plan is Y");
+  (c) pre-commitment: the 21:40 rule, a short checklist before any order outside the plan.
+- Measured by: $ of plan-breaking trades per week, falling; YY's own rating of confidence (1–5, optional, weekly).
+Built by: nothing yet. Parts exist: Record tab, YY's calls log, the 21:40-only rule.
+Next: (a) a pattern scan over `record.json` + Webull order history; (b) a "Habits" section in the advisor window; (c) weekly note in the 07:08 Saturday review.
 
-## Market header and Buy back (24 Nov)
+### Supporting engines
+- **E0 Data:** `engine/feed.py` (Webull SDK, one auth path), `fetch.py` + bars workflow (daily bars), `api/app.py` (live bars for the pages), Webull live in the Desk.
+- **E5 Scoring and bench:** `engine/predictions.py`, `engine/score.py`, `engine/sim.py` (paper book from 27 Aug, $100k), `tools/rule_bench.py` (one fixed test for every rule), `tools/backtest_setups.py`.
+- **E6 Desk builder:** `tools/build_desk.py` and the scheduled runs that publish the Desk files.
 
-- Market tab header: one row with a session chip (Pre-market / Open / After hours / Closed), the next bell in SGT with a countdown, and a small holiday tag ("Thu off") only when one is within 3 days. The QQQ chart shows today's pre-market and session bars, captioned "Today · 5-min" or "Last session · <date>", with the last close as the dashed line. Before the open, % changes are measured from the last session's close, not Webull's previous-day move.
-- Card: a Buy back list after Orders. It waits for the buy signal (QQQ closes above its 200-day two days in a row). QQQ comes first with half the cash; then each name buys, max 10% of the account, when it closes above its trend-turns-up line, sorted by distance. Small caps that caused the losses are listed as not bought back.
+---
 
-## Search clean-up (24 Nov)
+## 3. Presents (the Desk)
 
-- One trend line per stock ("Downtrend · turns up above X"); the IN/OUT pill that said the same is gone.
-- Chart levels show only levels within ±25% of the price, plus the plan's stop and limits.
-- While the Card's buy signal is off, nothing says BUY: day/week/month calls read "BUY AFTER SIGNAL", the 5-minute line reads "WAIT", and Buy ideas become a Watchlist ("buy only after the market buy signal"). "Exit" there reads "Breaks under".
-- "Ask a question about X" puts the ticker in the search box for a question instead of asking Claude for a second verdict.
+### P1. Look: dark blue theme and logo
+Default dark blue ground (navy), with a light theme that follows the phone. One accent for actions, red/green only for
+money. A small i004 logo mark in the header and as the app icon.
+Status: **planned** (today: teal accent, light/dark follow the phone, text logo).
 
-## One structure (approved 24 Nov)
+### P2. Today: market, holdings, potential buy-ins
+Top to bottom: Tonight (orders + two pinned lines) → What trend is the market in? (QQQ gauge with 608.45 / 657 and
+the sell zone, October-to-March chart) → What stops the loss? (closest stops first, $ if all hit) → What earns money?
+(targets, hill-2 prices, buy-back line) → **Potential buy-ins** (setups that pass the regime, with entry, stop, target;
+"none while Down" otherwise) → Are we making money? → Last session (review + hourly watch).
+Status: **live** (15 Dec), except a separate potential buy-ins block (today folded into "What earns money").
 
-Each tab answers one question; each fact has one source; only the Card advises; shared parts look the same everywhere. The Desk always opens on the Card.
+### P3. Financial advisor window
+One window that holds the conversation with both advisors: E3 for "what do I do with X", E4 for "should I, now?".
+Answers cite the plan, the numbers and the record; they never change tonight's orders.
+Status: **partial** (Ask box answers questions; no history, no E4).
 
-- Market (what is the market doing?): session + QQQ (Today 5-min or 2-week daily chart, SPY/SMH in the figures row) · sectors · key stocks and big movers in one card · dated news. No advice.
-- Card (what do I do today?): Today panel · Orders · Buy back · Ask.
-- Search (one stock): header with one trend line · your plan (held, read-only from the Card) or watchlist status (not held) · Price levels (stop–now–target scale with odds, ladder, day/week/month ranges) · news & Claude's read · street view. The watchlist shows only when no stock is open.
-- Sim (is the advice working?): paper curve · holdings and order history · accuracy per stock with recent calls.
-- Shared parts: session chip, trend line, order line + stop, level scale, progress track, ranges block.
-- Sources: daily plan → Card, Search plan, Ask, Claude's read, Buy back; trend levels → trend line, ladder, Buy back, watchlist; Webull live → prices, account, open orders, odds, street view; morning news → Market and Search news; paper account → Sim.
+### P4. Records, analysts, simulation
+- Record: YY's real trades vs the close and vs the plan; plan-buys scorecard; money in vs worth now.
+- Analysts: Search — one stock: price, G1 calls with confidence, levels, Street view, news and Claude's read.
+- Simulation: Sim — paper account and per-horizon accuracy (G1/G2 measurement lives here).
+Status: **live**.
 
-## Record tab (25 Nov)
+Tab map (now → presents): Today = P2 · Search = P4 analysts · Sim = P4 simulation · Record = P4 record · Ask = P3.
 
-A fifth tab, Record (YY's real Webull trades; Sim stays the paper account), opens with the running total versus selling at the close, then "Sells vs close": for each trading day, each stock YY sold with shares, average sell price, that day's close, the difference and the dollars missed (or saved) against selling at the close, plus a total, other trades that day and one note. Earlier days stay as one line each. The daily order ticket appends the previous day from Webull's filled orders. The record lives only in the private Desk.
+---
 
-## Daily summaries (25 Nov, both pages daily from 26 Nov)
+## 4. Daily schedule (SGT, US trading days)
 
-- Pre-market: every trading day at 21:40 SGT (Mon–Fri US days) the order ticket rewrites the plan dated that day: push + Card Today panel + the "Pre-market plan" page in Why (headline, 3–5 reasons incl. pre-market vs last close and the day's news, risk). On a US holiday it pushes "market closed, no orders".
-- After close: a recap at 07:08 SGT, Tue–Sat, for the session that just ended: QQQ/SPY/SMH closes, QQQ's day range with open and close, how the day moved, the main reason, moves in YY's names, and the levels to watch (buy signal, 20-day, support). Shown on the Card inside "Why" as the "Post-close review" page, next to the "Pre-market plan" page, with one "Plan vs day" line comparing the morning plan with what happened; pushed as one line. It also adds that day's sells to Record.
+| Time | Run | Engines |
+|---|---|---|
+| 07:08 | after-close review, Record update, October-to-March refresh, tonight's preview | E1 E2 E3 E5 |
+| 09:25 | data refresh: Desk files, news | E0 E2 E6 |
+| 21:40 | **nightly plan: the only decision time**; orders placed before the open (GTC) | E3 G3 |
+| 23:30 | quiet watch; places only the plan's 23:30 sells exactly as written | E3 |
+| 00:13–04:13 hourly | session watch → Desk `watch` rows; pushes only in an emergency | E1 |
 
-## Record vs a later close, starter buys (28 Nov)
+Chat replies: one line when no line is crossed; full message (each order with its why) when one is.
 
-- Record: one table, with a switch "Day's close / <later day> close". The later close comes from a `later` block on that day ({d, label, px per stock, review}); the headline total follows the switch.
-- Card Orders: a "Buy · starter" group (from `strategy.buys`) for a small entry before the buy signal, shown with its order line, close-based stop and Webull status. The daily ticket re-checks it before the open (trend line, 200-day, pre-market, QQQ, news) and drops it if a check fails, saying which. The Buy back row for that stock points to it. Search shows the same plan.
+---
 
-## Advice engine (approved 30 Nov)
+## 5. Data and checks
 
-Evidence: QQQ, 42 sessions (29 Sep – 27 Nov). Selling at the open beat selling at the close by +0.37% on average (+0.52% on gap-down days over 1%). The time of day moves the price by under 1% on average; the losses came from selling everything in one day, plans that changed daily, and orders not placed.
+### 5.1 Desk files
+`account.json` (plan + holdings) · `plan-*.json` (per style) · `market.json` · `track.json` · `news.json` ·
+`record.json` · `recap.json` · `outlook.json` · `rules.json` (pinned box) · `falls.json` (October to March) ·
+`two.json` (next two weeks) · `bench.json` (rule tests + notes) · database `watch` (hourly rows), `settings/goal`.
 
-- Regime (`tools/desk_engine.py regime`): Down → Base after two QQQ closes above the 20-day; Base → Up after two above the 200-day; back down the same way. Stock target: Down 25%, Base 50% (raised from 40% on 1 Dec so the way back is not smaller than the way out; at Base JEPQ is switched into QQQ), Up 85% (SGOV and cash are not stocks).
-- Scaler: sales at today's price that no stop forces move at most a third of the gap to target per day; GTC limits above the price may cover more; a close under a stop is always a full exit.
-- Checker (`tools/desk_engine.py check`): runs before every publish; fails on unknown actions, limits under the price or over 15% away, missing GTC, stops moved down, unchecked or oversized buys, buys beyond cash, over target with nothing selling, a headline that says sell/buy when no order does, part sales over the day's step, and any order change not listed in `strategy.changes`.
-- Times: plan v1 at 21:40 SGT; one check at 23:30 SGT (changes only if a starter's check broke; otherwise silent or one "not placed yet" reminder); review at 07:08 SGT. Chat answers never change the Card.
-- Card: regime chip (Down/Base/Up market) and plan version; headline; In stocks % → target meter with the three steps; the dot tracker to the next regime line ("To Base"); one "Next:" line; Orders grouped by what to do (Place before 22:30 · In Webull · Hold); "Changed since the last plan"; Buy back starts at Base with QQQ first.
+### 5.2 Repo data
+`data/bars.csv` · `data/predictions.csv` · `data/rule_bench.json` · `data/backtest_setups.json` ·
+`data/qqq_monthly.json` · `data/qqq_seasons.json` · `data/book.json`, `data/orders.csv` (paper book).
 
-## IPO watch (30 Nov)
+### 5.3 Checks before anything ships
+- Plan checker: `tools/desk_engine.py check` must pass before every Desk publish.
+- Rule bench: KEEP only if out-of-sample n ≥ 100, average > 0, better > 50%. Current: 3 kept, 8 dropped.
+- Prediction record: calls are logged before the move; settled calls are never edited.
 
-New listings have no 200-day, so the trend lines can't judge them. Search shows an "IPO watch" card (from `strategy.ipo`) above the watchlist: price on a low–high track since listing with the two buy lines marked, the rule, the stop and the key dates. Rule: buy 3% only after a close above the first-day close; add 3% after a close above the listing high; max 6% per IPO; stop 8% under the buy (close-based); no buy if up over 8% pre-market, QQQ down over 1.5%, or a lockup expiry or first earnings within 5 trading days. Search shows the same rule as that stock's plan. Research on US IPOs finds the first day is usually up but the average IPO trails the market over the following years, so the rule waits for proof instead of assuming a rise.
+---
 
-## Plan buys scorecard (30 Nov)
+## 6. Rules in force
 
-Record shows a "Plan buys" card above the sells: every buy the Card called for that filled (record.json `buys`: symbol, date, qty, fill price, stop, latest close, sell price once sold) with its profit or loss, so YY can see whether the buy plan makes money. The 07:08 review keeps it current.
+- Trial to Sat 26 Dec: only close-based stops (and the 5-day wait) sell; no buys while the market is Down; QQQ kept.
+- 21:40 SGT is the only decision time; no new trades after the open.
+- Setups (ANT, ROIV, ARGX) sell half on a close at their target. The bench says this loses vs holding; proposal: drop it at the 26 Dec review.
+- After 26 Dec (YY's plan): sell everything at hill 2 in the sell zone (650–672) while in the middle; buy back at 583–594 in the second fall.
 
-## Bug fixes (1 Dec)
+---
 
-- No order may need YY after 23:30 SGT: the "market at 02:30" step is gone; buy dip halves are DAY limits that expire, sell bounce halves are GTC limits. The checker fails any order that mentions 02:30 or says "at open" without MARKET/LIMIT.
-- Order lines name the Webull order type ("Buy 3 MARKET now + Buy 3 LIMIT 616.60 DAY").
-- IPO no-chasing: more than 8% above the buy line, the buy is a pullback LIMIT GTC at the line + 4%.
-- JEPQ is switched into QQQ at Base so the way back is as large as the way out.
+## 7. Roadmap (order of work)
 
-## Two layers and the daily setup hunter (1 Dec)
+1. G1 calibration + confidence gate + 1W scoring (makes the 70% goal measurable).
+2. G2 market call logged and scored; season map extended to 5 past seasons.
+3. P1 dark blue theme and logo.
+4. P2 potential buy-ins block.
+5. E2 cause/tone tags; tested as a G1 feature.
+6. E4 pattern scan + Habits in the advisor window (P3).
+7. Not tested yet: an inverse fund entered on a close under 608.45.
 
-- Monthly layer: how much risk (regime Down/Base/Up, the $9k goal tracked monthly, the 6-month outlook on Market from `tools/outlook.py`: each past year since 2011 replayed from the last month-end close, middle line and middle-half band, regime levels dashed).
-- Daily layer (the order cards): `tools/setups.py` ranks the Desk's 284-stock list by strength (own uptrend: above 50-day and 200-day; distance above the 50-day plus closeness to the 52-week high), fetches bars for the top 10 plus new listings, and finds setups: Breakout (close above the prior 20-day high on 1.5x volume), Pullback (back at the 20-day in an uptrend), IPO (above its first-day close). Each: half MARKET + half LIMIT DAY, close-based stop, target 2x risk, size = 1% risk (2% in Up), max 10% per stock, Down 2 / Base 3 / Up 4 setups. Skips a stock up over 8% before the open. Replaces the META starter and IPO special rules.
+---
 
-## Backtest (1 Dec, GitHub runner, 25 Nov 2024 – 30 Nov 2026, $100k paper)
+## 8. Change log (kept short; details in git history)
 
-- Hunter alone: +7.9% (QQQ +30.1%), worst fall −11.3%, 120 trades, 58% won, +0.28× risk per trade, never above 39% in stocks.
-- Full plan (regime + QQQ core in Base/Up + hunter): +26.0%, worst fall −14.5%, 75% in stocks on average, 117 trades, 60% won. Best month +12.5% (May 2026), worst −8.9% (Jul 2026).
-- Decision: the nightly plan runs at full risk (1%, 2% in Up) from 2 Dec; results file: data/backtest_setups.json.
-
-## Exit timing (2 Dec)
-
-The 200-day (medium layer) only marks a holding as one to exit. The short term decides when: falling (close under its 10-day average) → half per day, half MARKET + half LIMIT GTC; rising (close above its 10-day) → no sale at market, one GTC limit for all at the nearest resistance above (20-day, 50-day or 200-day, within 15%). A close back above its line → hold. Stops still exit on a close under them.
-
-## Reviewer items (2 Dec)
-
-- QQQ is the index core: sized by the regime target after the stocks (setups come first; QQQ shrinks to make room), sold outright in a Down market, never handled by the stock rules.
-- No forced trims of stocks on a downgrade, as in the backtest: they leave by their stops and trend rules.
-- Guard coded: the account 8% under its own high (strategy.peak) sizes as a Down market.
-- New listings: no buy before 10 sessions after the first day (ANT from 4 Dec), anchored to the first-day close.
-- Tested (2y): breakeven after 2R +29.1% vs +29.0%, same worst fall: adopted. Guard +22.1% vs +29.0%, worst fall −11.7% vs −12.8%: off (costs more than it saves). Double risk now +76.5%, worst fall −13.7%.
-
-## Rebound setup (2 Dec)
-
-A stock that fell 20%+ from its 20-day high to a new 20-day low within 3 sessions, then closes above the previous day's high on an up day. Buy half MARKET + half LIMIT DAY; stop under the reversal day's low (close-based); sell all at the 20-day average (GTC); 7 sessions without it → sell. Exempt from the uptrend rules. Candidates: far under their 52-week high and up today (setups.py rank). Backtest 2y: 44 rebound trades, 65% won, +0.45× risk each; full plan +40.2% (vs +28.3%), worst fall −14.7% (vs −13.3%), worst month −10.1% (vs −8.9%). On MU in Nov it fired twice: 23 Nov (−1× risk) and 27 Nov (+0.7×).
+- 26–27 Oct: Desk replaces the public Ledger (Market · Card · Search · Sim; Ledger retired 27 Oct).
+- 23–24 Nov: daily order ticket; strategy headline and Why; Card layout; one plan everywhere; Today panel; Buy back; Search clean-up; one structure (each tab one question, each fact one source).
+- 25 Nov: Record tab; pre-market plan 21:40 and after-close review 07:08.
+- 28 Nov: Record vs a later close; starter buys.
+- 30 Nov: advice engine (regime Down/Base/Up, scaler, checker); IPO watch; plan-buys scorecard.
+- 1 Dec: two layers + daily setup hunter (Breakout, Pullback, IPO); backtest (full plan +26.0% vs QQQ +30.1%, worst fall −14.5%).
+- 2 Dec: exit timing on the 10-day; QQQ as index core; rebound setup (full plan +40.2%, worst fall −14.7%).
+- 8 Dec: one fixed rule bench for every rule.
+- 9–11 Dec: replies in chat and on the Desk; every order with a why; two-week trial (to 26 Dec); same-day trade answers.
+- 15 Dec: October to March (home page), three lines (657 / 608.45 / stops), hill-2 sell prices, one-line nightly chat, 21:40 only decision time, hourly session watch, Today page revamp; half-sell after a breakout day tested and dropped.
+- 16 Dec: spec restructured into Goals → Engines → Presents (this file).
