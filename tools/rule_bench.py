@@ -81,11 +81,14 @@ def daily_tests(B):
 
     T = {k: [] for k in ("stop_exit_sell_vs_hold20", "stop_exit_green_premarket_sell_open", "stop_exit_red_premarket_sell_open",
                          "stop_exit_red_wait5_vs_open", "stop_exit_any_wait5_vs_open", "trend_exit_under200_vs_hold20", "entry_breakout_vs_qqq",
-                         "entry_pullback_vs_qqq", "entry_rebound_vs_qqq", "qqq_down_sell_vs_hold20")}
+                         "entry_pullback_vs_qqq", "entry_rebound_vs_qqq", "qqq_down_sell_vs_hold20",
+                         "trim_half_at_20d_high_down_vs_hold20", "trim_half_at_20day_avg_down_vs_hold20",
+                         "trim_half_at_20d_high_any_vs_hold20")}
     for s, b in B.items():
         if s in ("QQQ", "QLD") or len(b) < 260:
             continue
         last_stop = last_trend = -99
+        last_trim = {}
         c = [x["close"] for x in b]
         for i in range(252, len(b) - 21):
             d = b[i + 1]["time"]
@@ -115,6 +118,25 @@ def daily_tests(B):
             if c[i] < s200 and c[i] < s10 and c[i - 1] >= sum(c[i - 200:i]) / 200 and i - last_trend > 20:
                 last_trend = i
                 T["trend_exit_under200_vs_hold20"].append((d, -hold20 - 2 * COST * 100, -2 * COST * 100))
+            # Upside trim (YY, 15 Dec: "two hands"): a weak stock (under its 50-day) that bounces to a target within 10
+            # sessions sells half there; the alternative keeps it all. Both are judged 20 sessions after the touch
+            # (stops ignored on both sides). Down = QQQ under its 20-day on the signal day.
+            qk = qi.get(b[i]["time"])
+            if qk is not None and qk >= 20 and c[i] < sum(c[i - 49:i + 1]) / 50:
+                qdown = q[qk]["close"] < sum(x["close"] for x in q[qk - 19:qk + 1]) / 20
+                hi20 = max(x["high"] for x in b[i - 19:i + 1])
+                for name, tgt, ok in (("trim_half_at_20d_high_down_vs_hold20", hi20, qdown),
+                                      ("trim_half_at_20day_avg_down_vs_hold20", sum(c[i - 19:i + 1]) / 20, qdown),
+                                      ("trim_half_at_20d_high_any_vs_hold20", hi20, True)):
+                    if not ok or tgt <= c[i] * 1.01 or i - last_trim.get(name, -99) <= 20:
+                        continue
+                    for k in range(i + 1, min(i + 11, len(b) - 21)):
+                        if b[k]["high"] >= tgt:
+                            px = max(tgt, b[k]["open"])
+                            later = b[k + 20]["close"]
+                            T[name].append((b[k]["time"], 50 * (px - later) / px - 50 * COST, 50 * (later / px - 1) - 50 * COST))
+                            last_trim[name] = i
+                            break
             # Entries: the setup finder's rules on every strong stock, held as the plan does (stop on a close, 10
             # sessions; Rebound: its target, 7 sessions), against QQQ over the same days.
             m = {"s": s, "p": c[i], "s20": sum(c[i - 19:i + 1]) / 20, "s50": sum(c[i - 49:i + 1]) / 50, "s200": s200,
