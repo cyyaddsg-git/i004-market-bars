@@ -1,7 +1,7 @@
 {
  "symbols": 265,
- "from": "2016-12-12",
- "to": "2026-12-09",
+ "from": "2016-12-15",
+ "to": "2026-12-14",
  "qqq_up_years": {
   "2016": false,
   "2017": true,
@@ -18,31 +18,31 @@
  "rules": {
   "stop_exit_sell_vs_hold20": {
    "all": {
-    "n": 7153,
-    "avg": -2.12,
-    "med": -1.45,
+    "n": 7150,
+    "avg": -2.11,
+    "med": -1.44,
     "better": 43,
     "worst10": -0.2,
     "alt_worst10": -11.4
    },
    "in": {
-    "n": 5424,
-    "avg": -1.9,
+    "n": 5418,
+    "avg": -1.89,
     "med": -1.53,
     "better": 43,
     "worst10": -0.2,
     "alt_worst10": -11.3
    },
    "out": {
-    "n": 1729,
-    "avg": -2.8,
-    "med": -1.17,
+    "n": 1732,
+    "avg": -2.79,
+    "med": -1.16,
     "better": 45,
     "worst10": -0.2,
     "alt_worst10": -11.8
    },
    "up_years": {
-    "n": 5267,
+    "n": 5262,
     "avg": -2.5,
     "med": -1.67,
     "better": 42,
@@ -50,9 +50,9 @@
     "alt_worst10": -10.9
    },
    "down_years": {
-    "n": 1886,
+    "n": 1888,
     "avg": -1.04,
-    "med": -0.62,
+    "med": -0.63,
     "better": 47,
     "worst10": -0.2,
     "alt_worst10": -12.7
@@ -61,7 +61,7 @@
   },
   "stop_exit_green_premarket_sell_open": {
    "all": {
-    "n": 2902,
+    "n": 2900,
     "avg": 0.01,
     "med": -0.05,
     "better": 50,
@@ -69,7 +69,7 @@
     "alt_worst10": -7.1
    },
    "in": {
-    "n": 2209,
+    "n": 2206,
     "avg": 0.17,
     "med": 0.01,
     "better": 50,
@@ -77,15 +77,15 @@
     "alt_worst10": -7.1
    },
    "out": {
-    "n": 693,
+    "n": 694,
     "avg": -0.48,
-    "med": -0.19,
+    "med": -0.18,
     "better": 48,
     "worst10": 0.0,
     "alt_worst10": -6.9
    },
    "up_years": {
-    "n": 2234,
+    "n": 2232,
     "avg": -0.11,
     "med": -0.22,
     "better": 48,
@@ -105,16 +105,16 @@
   "stop_exit_red_premarket_sell_open": {
    "all": {
     "n": 2252,
-    "avg": -0.97,
-    "med": -0.69,
+    "avg": -0.98,
+    "med": -0.7,
     "better": 45,
     "worst10": 0.0,
     "alt_worst10": -6.3
    },
    "in": {
     "n": 1709,
-    "avg": -0.78,
-    "med": -0.68,
+    "avg": -0.79,
+    "med": -0.69,
     "better": 45,
     "worst10": 0.0,
     "alt_worst10": -5.9
@@ -128,17 +128,17 @@
     "alt_worst10": -7.3
    },
    "up_years": {
-    "n": 1554,
-    "avg": -1.26,
-    "med": -0.83,
+    "n": 1553,
+    "avg": -1.27,
+    "med": -0.84,
     "better": 43,
     "worst10": 0.0,
     "alt_worst10": -6.0
    },
    "down_years": {
-    "n": 698,
+    "n": 699,
     "avg": -0.33,
-    "med": -0.18,
+    "med": -0.25,
     "better": 48,
     "worst10": 0.0,
     "alt_worst10": -6.7
@@ -148,16 +148,16 @@
   "stop_exit_red_wait5_vs_open": {
    "all": {
     "n": 2252,
-    "avg": 0.97,
-    "med": 0.69,
+    "avg": 0.98,
+    "med": 0.7,
     "better": 55,
     "worst10": -6.3,
     "alt_worst10": 0.0
    },
    "in": {
     "n": 1709,
-    "avg": 0.78,
-    "med": 0.68,
+    "avg": 0.79,
+    "med": 0.69,
     "better": 55,
     "worst10": -5.9,
     "alt_worst10": 0.0
@@ -171,18 +171,18 @@
     "alt_worst10": 0.0
    },
    "up_years": {
-    "n": 1554,
-    "avg": 1.26,
-    "med": 0.83,
-    "better": 56,
+    "n": 1553,
+    "avg": 1.27,
+    "med": 0.84,
+    "better": 57,
     "worst10": -6.0,
     "alt_worst10": 0.0
    },
    "down_years": {
-    "n": 698,
+    "n": 699,
     "avg": 0.33,
-    "med": 0.18,
-    "better": 51,
+    "med": 0.25,
+    "better": 52,
     "worst10": -6.7,
     "alt_worst10": 0.0
    },
@@ -190,7 +190,7 @@
   },
   "stop_exit_any_wait5_vs_open": {
    "all": {
-    "n": 7153,
+    "n": 7150,
     "avg": 0.43,
     "med": 0.3,
     "better": 53,
@@ -198,7 +198,7 @@
     "alt_worst10": 0.0
    },
    "in": {
-    "n": 5424,
+    "n": 5418,
     "avg": 0.28,
     "med": 0.28,
     "better": 53,
@@ -206,7 +206,7 @@
     "alt_worst10": 0.0
    },
    "out": {
-    "n": 1729,
+    "n": 1732,
     "avg": 0.89,
     "med": 0.33,
     "better": 53,
@@ -214,7 +214,7 @@
     "alt_worst10": 0.0
    },
    "up_years": {
-    "n": 5267,
+    "n": 5262,
     "avg": 0.64,
     "med": 0.47,
     "better": 55,
@@ -222,7 +222,7 @@
     "alt_worst10": 0.0
    },
    "down_years": {
-    "n": 1886,
+    "n": 1888,
     "avg": -0.16,
     "med": -0.27,
     "better": 48,
@@ -234,22 +234,22 @@
   "trend_exit_under200_vs_hold20": {
    "all": {
     "n": 3895,
-    "avg": -1.27,
+    "avg": -1.26,
     "med": -0.85,
     "better": 45,
     "worst10": -0.2,
     "alt_worst10": -11.5
    },
    "in": {
-    "n": 2912,
-    "avg": -1.39,
+    "n": 2909,
+    "avg": -1.38,
     "med": -1.06,
     "better": 45,
     "worst10": -0.2,
     "alt_worst10": -11.4
    },
    "out": {
-    "n": 983,
+    "n": 986,
     "avg": -0.91,
     "med": -0.39,
     "better": 48,
@@ -258,7 +258,7 @@
    },
    "up_years": {
     "n": 2969,
-    "avg": -1.54,
+    "avg": -1.53,
     "med": -1.07,
     "better": 44,
     "worst10": -0.2,
@@ -276,31 +276,31 @@
   },
   "entry_breakout_vs_qqq": {
    "all": {
-    "n": 4573,
+    "n": 4572,
     "avg": 0.18,
-    "med": -0.76,
+    "med": -0.77,
     "better": 44,
     "worst10": -7.6,
     "alt_worst10": -4.1
    },
    "in": {
-    "n": 3477,
+    "n": 3472,
     "avg": -0.07,
-    "med": -0.83,
+    "med": -0.84,
     "better": 43,
     "worst10": -7.3,
     "alt_worst10": -4.2
    },
    "out": {
-    "n": 1096,
+    "n": 1100,
     "avg": 0.97,
-    "med": -0.47,
+    "med": -0.43,
     "better": 48,
     "worst10": -9.4,
-    "alt_worst10": -3.8
+    "alt_worst10": -3.9
    },
    "up_years": {
-    "n": 3991,
+    "n": 3990,
     "avg": 0.23,
     "med": -0.8,
     "better": 44,
@@ -319,7 +319,7 @@
   },
   "entry_pullback_vs_qqq": {
    "all": {
-    "n": 17314,
+    "n": 17312,
     "avg": -0.21,
     "med": -0.69,
     "better": 44,
@@ -327,23 +327,23 @@
     "alt_worst10": -4.0
    },
    "in": {
-    "n": 13876,
+    "n": 13862,
     "avg": -0.27,
-    "med": -0.65,
+    "med": -0.66,
     "better": 44,
     "worst10": -5.9,
     "alt_worst10": -4.0
    },
    "out": {
-    "n": 3438,
+    "n": 3450,
     "avg": 0.02,
-    "med": -0.98,
+    "med": -0.96,
     "better": 44,
     "worst10": -7.3,
-    "alt_worst10": -3.8
+    "alt_worst10": -4.0
    },
    "up_years": {
-    "n": 14768,
+    "n": 14766,
     "avg": -0.26,
     "med": -0.78,
     "better": 43,
@@ -362,7 +362,7 @@
   },
   "entry_rebound_vs_qqq": {
    "all": {
-    "n": 3446,
+    "n": 3451,
     "avg": -0.07,
     "med": -0.01,
     "better": 50,
@@ -378,16 +378,16 @@
     "alt_worst10": -3.9
    },
    "out": {
-    "n": 929,
+    "n": 934,
     "avg": 0.23,
-    "med": 0.41,
+    "med": 0.43,
     "better": 52,
-    "worst10": -9.8,
+    "worst10": -9.7,
     "alt_worst10": -4.5
    },
    "up_years": {
-    "n": 2348,
-    "avg": -0.37,
+    "n": 2353,
+    "avg": -0.36,
     "med": -0.45,
     "better": 48,
     "worst10": -9.6,
@@ -405,18 +405,18 @@
   },
   "qqq_down_sell_vs_hold20": {
    "all": {
-    "n": 54,
-    "avg": -1.19,
-    "med": -1.52,
-    "better": 41,
+    "n": 53,
+    "avg": -1.13,
+    "med": -1.46,
+    "better": 42,
     "worst10": -0.2,
     "alt_worst10": -6.1
    },
    "in": {
-    "n": 43,
-    "avg": -1.71,
-    "med": -2.52,
-    "better": 35,
+    "n": 42,
+    "avg": -1.64,
+    "med": -2.43,
+    "better": 36,
     "worst10": -0.2,
     "alt_worst10": -6.8
    },
@@ -429,10 +429,10 @@
     "alt_worst10": -5.5
    },
    "up_years": {
-    "n": 39,
-    "avg": -1.75,
-    "med": -1.58,
-    "better": 36,
+    "n": 38,
+    "avg": -1.67,
+    "med": -1.52,
+    "better": 37,
     "worst10": -0.2,
     "alt_worst10": -5.1
    },
@@ -445,6 +445,135 @@
     "alt_worst10": -9.6
    },
    "verdict": "TOO FEW CASES"
+  },
+  "trim_half_at_20d_high_down_vs_hold20": {
+   "all": {
+    "n": 4206,
+    "avg": -0.77,
+    "med": -0.57,
+    "better": 44,
+    "worst10": -6.3,
+    "alt_worst10": -12.5
+   },
+   "in": {
+    "n": 3105,
+    "avg": -0.84,
+    "med": -0.68,
+    "better": 43,
+    "worst10": -5.8,
+    "alt_worst10": -11.5
+   },
+   "out": {
+    "n": 1101,
+    "avg": -0.56,
+    "med": -0.33,
+    "better": 47,
+    "worst10": -7.3,
+    "alt_worst10": -14.6
+   },
+   "up_years": {
+    "n": 3181,
+    "avg": -1.2,
+    "med": -0.83,
+    "better": 42,
+    "worst10": -5.7,
+    "alt_worst10": -11.3
+   },
+   "down_years": {
+    "n": 1025,
+    "avg": 0.57,
+    "med": 0.24,
+    "better": 52,
+    "worst10": -7.5,
+    "alt_worst10": -15.0
+   },
+   "verdict": "DROP"
+  },
+  "trim_half_at_20day_avg_down_vs_hold20": {
+   "all": {
+    "n": 7842,
+    "avg": -0.41,
+    "med": -0.2,
+    "better": 49,
+    "worst10": -6.8,
+    "alt_worst10": -13.6
+   },
+   "in": {
+    "n": 5875,
+    "avg": -0.52,
+    "med": -0.37,
+    "better": 47,
+    "worst10": -6.5,
+    "alt_worst10": -12.8
+   },
+   "out": {
+    "n": 1967,
+    "avg": -0.07,
+    "med": 0.38,
+    "better": 53,
+    "worst10": -7.7,
+    "alt_worst10": -15.2
+   },
+   "up_years": {
+    "n": 5659,
+    "avg": -0.89,
+    "med": -0.58,
+    "better": 45,
+    "worst10": -6.3,
+    "alt_worst10": -12.6
+   },
+   "down_years": {
+    "n": 2183,
+    "avg": 0.84,
+    "med": 0.82,
+    "better": 57,
+    "worst10": -7.9,
+    "alt_worst10": -15.7
+   },
+   "verdict": "DROP"
+  },
+  "trim_half_at_20d_high_any_vs_hold20": {
+   "all": {
+    "n": 7108,
+    "avg": -0.42,
+    "med": -0.27,
+    "better": 47,
+    "worst10": -6.5,
+    "alt_worst10": -12.8
+   },
+   "in": {
+    "n": 5376,
+    "avg": -0.42,
+    "med": -0.3,
+    "better": 47,
+    "worst10": -6.1,
+    "alt_worst10": -12.1
+   },
+   "out": {
+    "n": 1732,
+    "avg": -0.41,
+    "med": -0.16,
+    "better": 48,
+    "worst10": -7.3,
+    "alt_worst10": -14.5
+   },
+   "up_years": {
+    "n": 5650,
+    "avg": -0.68,
+    "med": -0.39,
+    "better": 46,
+    "worst10": -6.0,
+    "alt_worst10": -12.0
+   },
+   "down_years": {
+    "n": 1458,
+    "avg": 0.57,
+    "med": 0.34,
+    "better": 53,
+    "worst10": -7.4,
+    "alt_worst10": -14.6
+   },
+   "verdict": "DROP"
   }
  }
 }
