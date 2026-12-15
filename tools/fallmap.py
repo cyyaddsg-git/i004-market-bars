@@ -75,9 +75,33 @@ def main():
         out["seasons"] = json.load(open(os.path.join(HERE, "..", "data", "qqq_seasons.json")))["seasons"]
     except (OSError, ValueError):
         out["seasons"] = []
+    out["hills"] = hills(closes, F1["low"][0])
     out["qa"] = three_questions(out, json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None)
     json.dump(out, open(sys.argv[2], "w"), ensure_ascii=False)
     print(call)
+
+
+MON = ",Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec".split(",")
+
+
+def hills(closes, start, th=0.03):
+    """The hills of the middle (YY, 15 Dec: "the middle has 2 to 4 mountain shapes"): peaks of 3%+ swings on closes."""
+    cs = [x for x in closes if x[0] >= start]
+    peaks, dips, tr, ext = [], [], 0, cs[0] if cs else None
+    for x in cs[1:]:
+        if tr == 0:
+            tr, ext = (1, x) if x[1] >= cs[0][1] * (1 + th) else (-1, x) if x[1] <= cs[0][1] * (1 - th) else (0, ext)
+        elif tr == 1:
+            if x[1] > ext[1]:
+                ext = x
+            elif x[1] <= ext[1] * (1 - th):
+                peaks.append(ext); tr, ext = -1, x
+        else:
+            if x[1] < ext[1]:
+                ext = x
+            elif x[1] >= ext[1] * (1 + th):
+                dips.append(ext); tr, ext = 1, x
+    return {"peaks": peaks, "dips": dips, "climbing": tr == 1, "ext": ext}
 
 
 def pct(a, b):
@@ -90,6 +114,12 @@ def three_questions(o, acc):
     trend = {"fall2": f"Second fall: QQQ {last} is under {lo1}.",
              "sell": f"Middle, at its high: QQQ {last} is in the sell zone.",
              "middle": f"Middle, stalling: QQQ {last}, under its 20-day {o['s20']}."}[o["phase"]]
+    hl = o.get("hills") or {}
+    if o["phase"] != "fall2" and hl.get("peaks"):
+        n, top = len(hl["peaks"]), hl["peaks"][-1]
+        trend += (f" Climbing hill {n + 1} of the middle (hill {n} topped {top[1]})." if hl["climbing"] else
+                  f" In the dip after hill {n} ({top[1]}, {int(top[0][8:])} {MON[int(top[0][5:7])]}), {pct(last, top[1])}; past middles had 2–3 hills, "
+                  f"each a bit higher, with dips of 3–4%, and the last hill was the top before fall 2.")
     trend += f" Recovery on above {UP_LINE:g} ({pct(UP_LINE, last)}); fall 2 under {lo1} ({pct(lo1, last)})."
     qa = [{"q": "What trend is the market in?", "a": trend}]
     if not acc:
