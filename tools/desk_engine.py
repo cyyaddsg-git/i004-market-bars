@@ -129,7 +129,7 @@ def check(acc: dict, prev: dict | None = None) -> list[str]:
             err.append(f"buy {b.get('s')}: {v:,.0f} is over {cap:.0%} of the account")
         if b.get("stop") is not None and b.get("price") and b["stop"] >= b["price"]:
             err.append(f"buy {b.get('s')}: stop {b['stop']} is not under the price {b['price']}")
-    if cash - spend < 0:
+    if spend > 0 and cash - spend < 0:
         err.append(f"planned buys {spend:,.0f} exceed cash {cash:,.0f}")
     # 3. Regime and exposure agree with the orders.
     rg = st.get("regime") or {}
