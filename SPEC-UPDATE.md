@@ -81,11 +81,13 @@ Draws exactly what the engines decide on, nothing decorative, and projects forwa
 - Intraday: `engine/intraday.py` (opening range, VWAP, entry line), `engine/session.py` (in-session card).
 - Market: `tools/fallmap.py` (October to March, hills, hill-2 sell prices per stock), `tools/outlook.py` (6-month band).
 - Hourly session watch (00:13–04:13 SGT): price vs stop, VWAP, range position → Desk database `watch`.
+Scheduled: **Session watch** — hourly 00:13–04:13 SGT, Tue–Sat · **October to March refresh** — inside the 07:08 review, Tue–Sat · **Engine levels refresh** — 06:30 SGT, Tue–Sat.
 Status: **live**. Next: one shared chart component on the Desk (same axes, colours and markers on Today, Search, Sim).
 
 ### E2. News compilation and summarization
 - Morning refresh (09:25 SGT): market headlines + per-stock headlines for every holding → Desk `news.json`.
 - Summary: the plan's "News" reason and Search's "Claude's read" (verdict + 3 bullets), always dated and sourced.
+Scheduled: **Desk data + news refresh** — 09:25 SGT, Mon–Fri.
 Status: **partial**. Collects and summarizes; does not yet tag cause (earnings, rating change, macro, lockup) or tone.
 Next: (a) tag each item {cause, tone −1..+1, stocks}; (b) feed tone into the G1 bench as a feature — kept only if it lifts gated accuracy; (c) an "unexplained move" flag when a holding moves > 2 ATR with no dated story.
 
@@ -95,6 +97,7 @@ then writes the action card. It may only restate the plan for a held stock and d
 - Nightly plan 21:40 SGT (YY's only decision time), 23:30 quiet watch, 07:08 review with "Tonight's plan (preview)".
 - Same-day trade answer ("should I enter X now?"): entry trigger, target, stop, sell-by time; logged as YY's call.
 Built by: `tools/nightly.py`, `tools/setups.py`, `tools/desk_engine.py`, the scheduled plan/watch/review runs.
+Scheduled: **Nightly plan** — 21:40 SGT, Mon–Fri · **Quiet watch** — 23:30 SGT, Mon–Fri · **After-close review** — 07:08 SGT, Tue–Sat · **Trial review** — once, Sat 26 Dec 09:00 SGT.
 Status: **live**. Next: the card shows G1's confidence next to each action.
 
 ### E4. Psychologist advisor (planned)
@@ -109,11 +112,15 @@ short, practical advice that makes decisions steadier.
 - Measured by: $ of plan-breaking trades per week, falling; YY's own rating of confidence (1–5, optional, weekly).
 Built by: nothing yet. Parts exist: Record tab, YY's calls log, the 21:40-only rule.
 Next: (a) a pattern scan over `record.json` + Webull order history; (b) a "Habits" section in the advisor window; (c) weekly note in the 07:08 Saturday review.
+Scheduled (planned): **Habit note** — weekly, inside the Saturday 07:08 review (first Sat 9 Jan).
 
 ### Supporting engines
 - **E0 Data:** `engine/feed.py` (Webull SDK, one auth path), `fetch.py` + bars workflow (daily bars), `api/app.py` (live bars for the pages), Webull live in the Desk.
+  Scheduled: **Data chain** (daily bars → ranges → settle → card) — dispatched by the 07:08 review, Tue–Sat · **API warm-up** — every 10 min, 21:00–06:00 SGT, Mon–Fri.
 - **E5 Scoring and bench:** `engine/predictions.py`, `engine/score.py`, `engine/sim.py` (paper book from 27 Aug, $100k), `tools/rule_bench.py` (one fixed test for every rule), `tools/backtest_setups.py`.
+  Scheduled: **Settle + score** — in the 07:08 data chain, Tue–Sat · **Rule bench + backtest** — on every push of a rule file (no clock).
 - **E6 Desk builder:** `tools/build_desk.py` and the scheduled runs that publish the Desk files.
+  Scheduled: **Desk data + news refresh** — 09:25 SGT, Mon–Fri · **Engine levels refresh** — 06:30 SGT, Tue–Sat · every 21:40 / 07:08 run republishes its own files.
 
 ---
 
@@ -146,15 +153,28 @@ Tab map (now → presents): Today = P2 · Search = P4 analysts · Sim = P4 simul
 
 ---
 
-## 4. Daily schedule (SGT, US trading days)
+## 4. Scheduled work (every job, SGT; US trading days unless noted)
 
-| Time | Run | Engines |
-|---|---|---|
-| 07:08 | after-close review, Record update, October-to-March refresh, tonight's preview | E1 E2 E3 E5 |
-| 09:25 | data refresh: Desk files, news | E0 E2 E6 |
-| 21:40 | **nightly plan: the only decision time**; orders placed before the open (GTC) | E3 G3 |
-| 23:30 | quiet watch; places only the plan's 23:30 sells exactly as written | E3 |
-| 00:13–04:13 hourly | session watch → Desk `watch` rows; pushes only in an emergency | E1 |
+Times in SGT (UTC+8, no daylight saving). The 21:40 plan is pinned to 08:40 New York time, so it moves to 20:40 SGT
+when US daylight saving starts (Sun 14 Mar 2027). "Tue–Sat" SGT = the morning after a US session.
+
+| Brief name | Repeat pattern | Cron | Engines | What it does |
+|---|---|---|---|---|
+| Engine levels refresh | 06:30, Tue–Sat | `30 22 * * 1-5` UTC | E1 E6 | rebuilds the Desk's market levels from the latest ranges |
+| After-close review + data chain | 07:08, Tue–Sat | `8 7 * * 2-6` SGT | E0 E1 E3 E5 | dispatches daily bars → ranges → settle → card; review, Record, October to March, tonight's preview; reads the hourly watch rows |
+| Desk data + news refresh | 09:25, Mon–Fri | `25 1 * * 1-5` UTC | E0 E2 E6 | market, track and news files for the Desk |
+| Nightly plan | 21:40, Mon–Fri (08:40 ET) | `40 8 * * 1-5` New York | E3 G3 | **the only decision time**; every order decided, GTC limits placed before the open |
+| Quiet watch | 23:30, Mon–Fri | `30 23 * * 1-5` SGT | E3 | places only the plan's 23:30 sells as written; one chat line |
+| Session watch | hourly 00:13–04:13, Tue–Sat | `13 0-4 * * 2-6` SGT | E1 | one Desk `watch` row per hour; pushes only in an emergency; never touches orders |
+| API warm-up | every 10 min, 21:00–06:00, Mon–Fri | `*/10 13-21 * * 1-5` UTC | E0 | keeps the live price service awake for the Desk's intraday views |
+| Rule bench + backtest | on every push of a rule file | (push) | E5 | one fixed test for each rule; KEEP/DROP verdict |
+| Trial review | once, Sat 26 Dec 09:00 | one-shot | E3 E5 | two-week trial verdict; decides the half-sell and hill-2 rules |
+| Intraday / session cards | on demand | (manual) | E1 | rebuilt when asked |
+| ~~Pre-open alert~~ | retired (was 08:46 ET) | — | — | folded into the 21:40 plan |
+
+Known issue: the 06:30 levels refresh runs before the 07:08 chain rebuilds the ranges, so it shows the previous
+session's levels until 09:25. Fix: move it to 07:40, or fold it into the 07:08 chain.
+Planned additions: **Weekly scoring** (1W calls settled, Sat 07:08, step 1) · **Habit note** (weekly, Sat 07:08, from 9 Jan).
 
 Chat replies: one line when no line is crossed; full message (each order with its why) when one is.
 
@@ -211,4 +231,4 @@ Chat replies: one line when no line is crossed; full message (each order with it
 - 8 Dec: one fixed rule bench for every rule.
 - 9–11 Dec: replies in chat and on the Desk; every order with a why; two-week trial (to 26 Dec); same-day trade answers.
 - 15 Dec: October to March (home page), three lines (657 / 608.45 / stops), hill-2 sell prices, one-line nightly chat, 21:40 only decision time, hourly session watch, Today page revamp; half-sell after a breakout day tested and dropped.
-- 16 Dec: spec restructured into Goals → Engines → Presents (this file).
+- 16 Dec: spec restructured into Goals → Engines → Presents (this file); every scheduled job listed with name and repeat pattern (§4) and under its engine.
