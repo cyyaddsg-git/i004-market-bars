@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Fall map for the Desk (YY, 15 Dec): where QQQ stands between this season's first and second fall.
 
-    python tools/fallmap.py QQQ_BARS_JSON OUT_JSON
+    python tools/fallmap.py QQQ_BARS_JSON OUT_JSON [ACCOUNT_JSON]
+
+ACCOUNT_JSON (optional) is the Desk's account.json (tonight's plan); with it the map answers YY's three questions
+(15 Dec): what trend is the market in, what stops the loss, what earns money (existing stocks or a new one).
+The past seasons' closes come from data/qqq_seasons.json.
 
 QQQ_BARS_JSON is a get_stock_bars answer (daily, count >= 120). Writes the Desk's falls.json: the closes since
 1 Sep, the season's phases, the sell zone, the fall-2 line, the buy-back zone and today's call. The past seasons'
@@ -9,7 +13,11 @@ falls are fixed below (peak close -> low close). YY's plan: sell everything near
 second fall. Two past seasons are a hint, not a forecast; the price lines decide, the dates only guide.
 """
 import json
+import os
 import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+UP_LINE = 657.0                                # the ceiling of the 9-14 Dec bounces: a close above it = recovery on
 
 PAST = [
     {"season": "2024–25", "f1": ["16 Dec", "14 Jan", -6.0], "mid": ["14 Jan", "19 Feb", 6.8], "f2": ["19 Feb", "13 Mar", -13.2]},
@@ -63,8 +71,61 @@ def main():
                     f"from the fall-1 low, already above both past middles (+6.8%, +8.3%): fall 2 may have started from it. "
                     "YY's call (15 Dec): the middle peaks around New Year or 26 Dec, so the sell-everything rule starts "
                     "after the trial review on 26 Dec. Past middles peaked 28 Jan and 19 Feb.")}
+    try:
+        out["seasons"] = json.load(open(os.path.join(HERE, "..", "data", "qqq_seasons.json")))["seasons"]
+    except (OSError, ValueError):
+        out["seasons"] = []
+    out["qa"] = three_questions(out, json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None)
     json.dump(out, open(sys.argv[2], "w"), ensure_ascii=False)
     print(call)
+
+
+def pct(a, b):
+    return f"{(a / b - 1) * 100:+.1f}%"
+
+
+def three_questions(o, acc):
+    """YY's three daily questions, one short answer each."""
+    last, lo1 = o["last"], o["f2line"]
+    trend = {"fall2": f"Second fall: QQQ {last} is under {lo1}.",
+             "sell": f"Middle, at its high: QQQ {last} is in the sell zone.",
+             "middle": f"Middle, stalling: QQQ {last}, under its 20-day {o['s20']}."}[o["phase"]]
+    trend += f" Recovery on above {UP_LINE:g} ({pct(UP_LINE, last)}); fall 2 under {lo1} ({pct(lo1, last)})."
+    qa = [{"q": "What trend is the market in?", "a": trend}]
+    if not acc:
+        return qa
+    st = acc.get("strategy") or {}
+    hs = list(acc.get("holdings") or []) + list((st.get("other") or {}).get("holdings") or [])
+    sells = [f"{h['s']}{' (E*Trade)' if h.get('acct') else ''}" for h in hs if h.get("act") in ("Sell", "Trim")]
+    near = []
+    for h in hs:
+        w, stop, px = h.get("wait"), h.get("stop"), h.get("last")
+        if w or not stop or not px or h.get("act") != "Hold":
+            continue
+        if h.get("acct") and any(x["s"] == h["s"] and not x.get("acct") for x in hs):
+            continue
+        near.append((px / stop - 1, f"{h['s']} {stop:g} ({pct(stop, px)})"))
+    near.sort()
+    waits = sorted({f"{h['s']} sells after day 5 unless it closes back above {h['stop']:g} (hard stop {h['wait']['hard']:g})" for h in hs if h.get("wait")})
+    loss = "Sell tonight: " + ", ".join(sells) + ". " if sells else ""
+    loss += "Closest stops: " + ", ".join(x[1] for x in near[:3]) + "." if near else ""
+    if waits:
+        loss += " " + "; ".join(waits) + "."
+    qa.append({"q": "What stops the loss?", "a": loss.strip() or "No stop is near."})
+    earn = []
+    tg = [(h["tgt"] / h["last"] - 1, h) for h in hs if h.get("act") == "Hold" and h.get("tgt") and h.get("last")]
+    tg.sort(key=lambda x: x[0])
+    if tg:
+        earn.append("Existing: " + ", ".join(f"{h['s']} sells half at {h['tgt']:g} ({pct(h['tgt'], h['last'])})" for _, h in tg[:3]))
+    buys = st.get("buys") or []
+    if buys:
+        earn.append("New: " + ", ".join(f"{b['s']} {b.get('kind', '').lower()} buy, stop {b.get('stop')}" for b in buys[:3]))
+    else:
+        rb = [r for r in st.get("rebuy") or [] if r.get("first")]
+        nxt = f"first buy-back when QQQ closes above {rb[0]['level']:g} ({pct(rb[0]['level'], last)})" if rb else "none"
+        earn.append(f"New: no tested buy tonight ({'Down market' if (st.get('regime') or {}).get('state') == 'down' else 'no cash'}); {nxt}")
+    qa.append({"q": "What earns money?", "a": ". ".join(earn) + "."})
+    return qa
 
 
 if __name__ == "__main__":
