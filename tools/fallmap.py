@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Fall map for the Desk (YY, 15 Dec): where QQQ stands between this season's first and second fall.
 
-    python tools/fallmap.py QQQ_BARS_JSON OUT_JSON [ACCOUNT_JSON]
+    python tools/fallmap.py QQQ_BARS_JSON OUT_JSON [ACCOUNT_JSON [STOCK_BARS_JSON]]
+
+STOCK_BARS_JSON (optional, the holdings' daily bars): with it each holding gets its hill-2 sell price (YY, 15 Dec:
+"what is the selling target price for each stock based on such QQQ chart?"): its last close moved by its 60-day
+beta to QQQ, at QQQ 657 (recovery on) and at the middle's high so far. A stock whose daily moves follow QQQ weakly
+(correlation under 0.6) is marked: QQQ does not predict it, so its own target and stop decide.
 
 ACCOUNT_JSON (optional) is the Desk's account.json (tonight's plan); with it the map answers YY's three questions
 (15 Dec): what trend is the market in, what stops the loss, what earns money (existing stocks or a new one).
@@ -30,22 +35,61 @@ F2_DROP = (11.7, 13.2)                         # past second falls dropped this 
 F2_WINDOW = ["2027-01-25", "2027-03-31"]       # both past second falls ran late Jan / mid Feb -> March
 
 
-def main():
-    raw = json.load(open(sys.argv[1]))
-    rows = []
+def load_closes(path):
+    """{symbol: {date: close}} from a get_stock_bars answer (any nesting)."""
+    rows = {}
 
     def walk(o):
         if isinstance(o, dict):
-            if o.get("symbol") == "QQQ" and isinstance(o.get("result"), list):
-                rows.extend(o["result"])
+            if o.get("symbol") and isinstance(o.get("result"), list):
+                rows.setdefault(o["symbol"], []).extend(o["result"])
                 return
             for v in o.values():
                 walk(v)
         elif isinstance(o, list):
             for v in o:
                 walk(v)
-    walk(raw)
-    bars = sorted({r["time"][:10]: float(r["close"]) for r in rows}.items())
+    walk(json.load(open(path)))
+    return {k: {r["time"][:10]: float(r["close"]) for r in v} for k, v in rows.items()}
+
+
+def hill2_targets(q, sc, acc, levels):
+    """Each holding's estimated price when QQQ closes at each of `levels` (beta from 60 daily closes)."""
+    st = (acc or {}).get("strategy") or {}
+    hs = list((acc or {}).get("holdings") or []) + list((st.get("other") or {}).get("holdings") or [])
+    qd = sorted(q)
+    out, seen = [], {}
+    for h in hs:
+        s = h.get("s")
+        if s in seen:
+            seen[s]["qty"] += h.get("qty") or 0
+            continue
+        d = sc.get(s) or (q if s == "QQQ" else None)
+        if not d:
+            continue
+        days = [x for x in qd[-61:] if x in d]
+        if len(days) < 12:
+            continue
+        a = [d[days[i]] / d[days[i - 1]] - 1 for i in range(1, len(days))]
+        b = [q[days[i]] / q[days[i - 1]] - 1 for i in range(1, len(days))]
+        ma, mb = sum(a) / len(a), sum(b) / len(b)
+        vb = sum((y - mb) ** 2 for y in b)
+        va = sum((x - ma) ** 2 for x in a)
+        cov = sum((x - ma) * (y - mb) for x, y in zip(a, b))
+        beta, corr = cov / vb, cov / (va * vb) ** 0.5 if va else 0
+        last, ql = d[days[-1]], q[days[-1]]
+        nd = 4 if last < 5 else 2
+        r = {"s": s, "qty": h.get("qty") or 0, "avg": h.get("avg"), "last": round(last, nd), "beta": round(beta, 2), "corr": round(corr, 2),
+             "at": [round(last * (1 + beta * (lv / ql - 1)), nd) for lv in levels], "follows": corr >= 0.6,
+             "own": h.get("tgt"), "stop": h.get("stop")}
+        seen[s] = r
+        out.append(r)
+    out.sort(key=lambda r: (not r["follows"], -r["corr"]))
+    return out
+
+
+def main():
+    bars = sorted(load_closes(sys.argv[1])["QQQ"].items())
     closes = [[d, round(c, 2)] for d, c in bars if d >= "2026-09-01"]
     d, last = closes[-1]
     after = [x for x in closes if x[0] > F1["low"][0]]
@@ -76,7 +120,15 @@ def main():
     except (OSError, ValueError):
         out["seasons"] = []
     out["hills"] = hills(closes, F1["low"][0])
-    out["qa"] = three_questions(out, json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None)
+    acc = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
+    out["qa"] = three_questions(out, acc)
+    if acc and len(sys.argv) > 4:
+        sc = {**load_closes(sys.argv[1]), **load_closes(sys.argv[4])}
+        out["hill2"] = {"levels": [UP_LINE, sell[1]], "rows": hill2_targets(dict(bars), sc, acc, [UP_LINE, sell[1]]),
+                        "note": ("Estimated price of each holding when QQQ closes at 657 and at the middle's high so far, from its "
+                                 "60-day beta to QQQ. Past hill 2s topped 0–1.3% above hill 1. Your plan: sell when QQQ reaches hill 2 "
+                                 "in the sell zone; that rule starts after the 26 Dec review (until then only stops sell). Weak followers "
+                                 "(QQQ explains little of their moves) go by their own target and stop.")}
     json.dump(out, open(sys.argv[2], "w"), ensure_ascii=False)
     print(call)
 
