@@ -83,7 +83,8 @@ def daily_tests(B):
                          "stop_exit_red_wait5_vs_open", "stop_exit_any_wait5_vs_open", "trend_exit_under200_vs_hold20", "entry_breakout_vs_qqq",
                          "entry_pullback_vs_qqq", "entry_rebound_vs_qqq", "qqq_down_sell_vs_hold20",
                          "trim_half_at_20d_high_down_vs_hold20", "trim_half_at_20day_avg_down_vs_hold20",
-                         "trim_half_at_20d_high_any_vs_hold20")}
+                         "trim_half_at_20d_high_any_vs_hold20", "trim_half_at_20d_high_qqq_under200_vs_hold20",
+                         "trim_half_at_20day_avg_qqq_under200_vs_hold20")}
     for s, b in B.items():
         if s in ("QQQ", "QLD") or len(b) < 260:
             continue
@@ -124,10 +125,13 @@ def daily_tests(B):
             qk = qi.get(b[i]["time"])
             if qk is not None and qk >= 20 and c[i] < sum(c[i - 49:i + 1]) / 50:
                 qdown = q[qk]["close"] < sum(x["close"] for x in q[qk - 19:qk + 1]) / 20
+                q200 = qk >= 200 and q[qk]["close"] < sum(x["close"] for x in q[qk - 199:qk + 1]) / 200
                 hi20 = max(x["high"] for x in b[i - 19:i + 1])
                 for name, tgt, ok in (("trim_half_at_20d_high_down_vs_hold20", hi20, qdown),
                                       ("trim_half_at_20day_avg_down_vs_hold20", sum(c[i - 19:i + 1]) / 20, qdown),
-                                      ("trim_half_at_20d_high_any_vs_hold20", hi20, True)):
+                                      ("trim_half_at_20d_high_any_vs_hold20", hi20, True),
+                                      ("trim_half_at_20d_high_qqq_under200_vs_hold20", hi20, q200),
+                                      ("trim_half_at_20day_avg_qqq_under200_vs_hold20", sum(c[i - 19:i + 1]) / 20, q200)):
                     if not ok or tgt <= c[i] * 1.01 or i - last_trim.get(name, -99) <= 20:
                         continue
                     for k in range(i + 1, min(i + 11, len(b) - 21)):
