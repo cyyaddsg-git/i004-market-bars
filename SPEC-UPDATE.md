@@ -18,9 +18,9 @@ How to use this spec in development:
 
 | Horizon | Call | Target price | Measured now (out of sample) |
 |---|---|---|---|
-| 1D | up / down | day range (band) | direction 49%, band 78% |
-| 1W (5 sessions) | up / down | week range | not scored yet |
-| 1M (20 sessions) | up / down | month range | direction 52% |
+| 1D | up / down | day range (band) | direction 51% (base 51%), 80% range held 80% |
+| 1W (5 sessions) | up / down | week range | direction 52% (base 52%), 80% range held 81% |
+| 1M (20 sessions) | up / down | month range | direction 52% (base 52%), 80% range held 82% |
 | 1Y | (context only) | none | direction 59% |
 
 Honest gap: no horizon is near 70% on direction. A coin is 50%. Published research and our own tests both say a
@@ -37,9 +37,15 @@ Built by: `engine/horizons.py` (1D/5D/1M read: MA20 + ATR14 + hysteresis), `engi
 ~250 names), `engine/predictions.py` (log + settle), `engine/score.py` (accuracy per horizon).
 Data: `docs/h/*` (published reads), `data/predictions.csv` (the record), `engine/accuracy.json` (per stock).
 Measured by: settled accuracy and coverage per horizon on the Desk (Sim tab), refreshed daily.
-Status: **partial**. Calls and scoring are live for 1D/1M. No 1W scoring, no calibration, no confidence gate.
-Next: (a) score 1W; (b) add calibration from `predictions.csv`; (c) show the gate on Search and Today; (d) bench
-new features (market regime, sector, volume, news tone) one at a time and keep only those that lift gated accuracy.
+Confidence test (16 Dec, `tools/confidence.py bench`, 27 large stocks + QQQ, fit to end-2024, judged 2025–Dec 2026,
+~13,000 calls per horizon): a model on trend, moves, ATR and the QQQ trend gives **no direction edge out of sample**
+at any horizon (stated 72% came true 53% at 1M; a monthly rolling refit did no better). **No 70% gate exists** on
+price data alone. The **range** is the honest 70%+ claim: close ± k·ATR·√days held 80–82% at 1D/1W/1M (k 0.88/0.95/1.04).
+Rule from now: a call's shown confidence is capped at what its bin earned out of sample (≈51–58%); the range carries the 80%.
+Status: **partial**. Calls and scoring live for 1D/1M; 1W measured in the bench, not yet logged nightly; no direction gate.
+Next: (a) log each holding's 1D/1W/1M call + 80% range nightly and settle them (1W every Saturday 07:08);
+(b) show the range ("8 in 10") and the capped confidence on Search and Today; (c) bench new inputs one at a time —
+earnings dates, volume, sector, news tone — and keep one only if it creates a gate (≥70% on ≥100 calls out of sample).
 
 ### G2. Predict the market: 1D, 1W, 1M and 1Y direction, read against the past 2–5 years
 
@@ -231,4 +237,5 @@ Chat replies: one line when no line is crossed; full message (each order with it
 - 8 Dec: one fixed rule bench for every rule.
 - 9–11 Dec: replies in chat and on the Desk; every order with a why; two-week trial (to 26 Dec); same-day trade answers.
 - 15 Dec: October to March (home page), three lines (657 / 608.45 / stops), hill-2 sell prices, one-line nightly chat, 21:40 only decision time, hourly session watch, Today page revamp; half-sell after a breakout day tested and dropped.
+- 16 Dec: confidence test — no direction edge at any horizon, 80% ranges hold (G1).
 - 16 Dec: spec restructured into Goals → Engines → Presents (this file); every scheduled job listed with name and repeat pattern (§4) and under its engine.
