@@ -180,21 +180,26 @@ def plan(src):
                 h.update(act="Sell", tgt=hs["tgt"], stop=max(stop or 0, hs["stop"]), order=f"Sell {int(h['qty'])} LIMIT {hs['tgt']} GTC",
                          why=f"Rebound trade: sells all at its 20-day average {hs['tgt']}; close under {max(stop or 0, hs['stop'])} → sell at next open.")
             return
-        if hs and close >= hs["tgt"] and not hs.get("half"):
-            n = int(h["qty"]) // 2
-            # the close is already at or over the target, so a LIMIT at the target would only sell at the open price
-            # anyway (16 Dec: the checker blocked "LIMIT 126.56" with ANT at 133.89); same timing as every other sale
-            o, lim = sell_lines(n, s, b, last)
-            h.update(act="Trim", tgt=lim, stop=stop, order=o, _sold=n * last,
-                     why=f"Reached its {hs['tgt']} target (2x risk): sell half, the rest follows its 10-day low.")
-            hs["half"] = True
+        if hs and hs.get("tgt") and close >= hs["tgt"] and b:
+            # A close through the target is a new chart, not an exit (YY, 16 Dec). Test 15 Dec: selling half after a
+            # breakout day lost vs holding 10 days (strong close -0.42%, n 1,499; faded close -0.50%, n 225). So re-read it:
+            # the stop rises to that day's low (the profit is locked in), the next target is 2 ATR over the close.
+            old_t = hs["tgt"]
+            hs["stop"] = r2(max(hs["stop"], b[-1][2]))
+            hs["tgt"] = r2(close + 2 * a)
+            hs.pop("half", None)
+            stop = max(stop or 0, hs["stop"])
+            h.update(act="Hold", tgt=hs["tgt"], stop=stop,
+                     why=f"New high: closed {r2(close)} through its {old_t} target, so the chart is re-read, not sold. "
+                         f"Stop raised to a close under {stop} (that day's low); next target {hs['tgt']} (2 ATR). "
+                         f"No sale at a target: the stop does the selling.")
             return
         # Under the 200-day is a warning, not a sale (YY, 8 Dec: sells at the bottom on a fixed rule). Tested on 80 past
         # first signals: the stock was still up a median 1.3% 20 days later, so a holding under its 200-day stays and
         # leaves only on a close under its stop.
         # A bought setup keeps its upside target on the Hold row (YY, 15 Dec: "there is no uphill sell target").
         tgt = hs["tgt"] if hs and hs.get("tgt") and not hs.get("half") else None
-        up_line = f" Sells half on a close at its target {tgt}." if tgt else ""
+        up_line = f" Target {tgt}: a close there raises the stop to that day's low and sets the next target (no sale)." if tgt else ""
         if not up:
             h.update(act="Hold", tgt=tgt, stop=stop,
                      why=f"{r2(close)}, under {line}: a warning, not a sale. Leaves only on a close under its stop {stop}." + up_line)
