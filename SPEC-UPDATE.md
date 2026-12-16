@@ -134,8 +134,8 @@ Scheduled (planned): **Habit note** — weekly, inside the Saturday 07:08 review
 
 ### P1. Look: dark blue theme and logo
 Default dark blue ground (navy), with a light theme that follows the phone. One accent for actions, red/green only for
-money. A small i004 logo mark in the header and as the app icon.
-Status: **planned** (today: teal accent, light/dark follow the phone, text logo).
+money. Name: **Northline** (YY, 16 Dec). A small north-arrow-over-a-line mark in the header and as the app icon.
+Status: **in progress** (16 Dec: renamed Northline, mark in the header; dark blue theme still planned).
 
 ### P2. Today: market, holdings, potential buy-ins
 Top to bottom: Tonight (orders + two pinned lines) → What trend is the market in? (QQQ gauge with 608.45 / 657 and
