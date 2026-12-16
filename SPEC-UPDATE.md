@@ -134,7 +134,7 @@ Scheduled (planned): **Habit note** — weekly, inside the Saturday 07:08 review
 
 ### P1. Look: dark blue theme and logo
 Default dark blue ground (navy), with a light theme that follows the phone. One accent for actions, red/green only for
-money. Name: **Apex** (YY, 16 Dec; briefly Northline). A small north-arrow-over-a-line mark in the header and as the app icon.
+money. Name: **Apex King** (YY, 16 Dec; briefly Northline, then Apex). A small north-arrow-over-a-line mark in the header and as the app icon.
 Status: **done** 16 Dec (renamed Apex, arrow mark in the header, compass home-screen icon, previous dark palette kept: YY, 16 Dec, "the previous dark blue is better"; a navy version was tried and reverted).
 
 ### P2. Today: market, holdings, potential buy-ins
