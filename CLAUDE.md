@@ -41,7 +41,7 @@ If the `jerrykid` folder is available, merge `SPEC-UPDATE.md` from this repo int
 - Three lines decide everything (15 Dec): QQQ close above 657 = recovery back on; close under 608.45 = second fall; a stock under its stop = it sells. YY agreed (15 Dec) to one-line nightly messages until a line is crossed (rule at the top).
 - Hill-2 selling (YY, 15 Dec): the middle has hills; hill 1 topped 672.16 on 3 Dec, we are in the dip after it. Each stock's sell price at hill 2 (QQQ 657 / 672) is on the October to March page, from its beta to QQQ; weak followers (ANT, ORBS, ROIV, ARGX, NFLX) go by their own target and stop. Selling at hill 2 starts after the 26 Dec review.
 - Upside targets: the three bought setups sell half on a close at their target (ANT 126.56, ROIV 49.03, ARGX 1505.17). Selling half of the other stocks into bounces was tested 15 Dec and lost money on average, in every version.
-- Not tested yet: an inverse fund entered on a close under 608.45 (the way to make money in the second fall). Offered once; YY did not answer.
+- Inverse fund on a close under 608.45: NO (16 Dec). Bought on that close it lost in 3 of 4 cases since 2022 ($ −640, −180, +20, −260 per $10k); the break came near the bottom. Keep stop cash for the 583–594 buy-back.
 
 ## In progress (15 Dec, before a session clear; YY will say "continue king of manipulate" = pick this up)
 

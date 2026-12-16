@@ -198,7 +198,7 @@ def three_questions(o, acc):
     tg = [(h["tgt"] / h["last"] - 1, h) for h in hs if h.get("act") == "Hold" and h.get("tgt") and h.get("last")]
     tg.sort(key=lambda x: x[0])
     if tg:
-        earn.append("Existing: " + ", ".join(f"{h['s']} sells half at {h['tgt']:g} ({pct(h['tgt'], h['last'])})" for _, h in tg[:3]))
+        earn.append("Existing: " + ", ".join(f"{h['s']} target {h['tgt']:g} ({pct(h['tgt'], h['last'])}; a close there raises its stop)" for _, h in tg[:3]))
     buys = st.get("buys") or []
     if buys:
         earn.append("New: " + ", ".join(f"{b['s']} {b.get('kind', '').lower()} buy, stop {b.get('stop')}" for b in buys[:3]))
@@ -206,6 +206,10 @@ def three_questions(o, acc):
         rb = [r for r in st.get("rebuy") or [] if r.get("first")]
         nxt = f"first buy-back when QQQ closes above {rb[0]['level']:g} ({pct(rb[0]['level'], last)})" if rb else "none"
         earn.append(f"New: no tested buy tonight ({'Down market' if (st.get('regime') or {}).get('state') == 'down' else 'no cash'}); {nxt}")
+    # 16 Dec: an inverse fund bought on QQQ's close under the first fall's low lost in 3 of the 4 cases since 2022 (PSQ, held
+    # until QQQ closed back over that low: -6.4%, -1.8%, +0.2%, -2.6%); the break came near the bottom each time.
+    earn.append("If QQQ closes under the fall-2 line: no inverse fund (bought on that close it lost $640, $180 and $260 per $10,000 "
+                "and made $20, Jun 2022 to Nov 2026, as the break came near the bottom); keep the cash from stops for the buy-back zone")
     qa.append({"q": "What earns money?", "a": ". ".join(earn) + "."})
     return qa
 
