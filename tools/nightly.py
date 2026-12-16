@@ -182,7 +182,10 @@ def plan(src):
             return
         if hs and close >= hs["tgt"] and not hs.get("half"):
             n = int(h["qty"]) // 2
-            h.update(act="Trim", tgt=hs["tgt"], stop=stop, order=f"Sell {n} LIMIT {hs['tgt']} GTC", _sold=n * last,
+            # the close is already at or over the target, so a LIMIT at the target would only sell at the open price
+            # anyway (16 Dec: the checker blocked "LIMIT 126.56" with ANT at 133.89); same timing as every other sale
+            o, lim = sell_lines(n, s, b, last)
+            h.update(act="Trim", tgt=lim, stop=stop, order=o, _sold=n * last,
                      why=f"Reached its {hs['tgt']} target (2x risk): sell half, the rest follows its 10-day low.")
             hs["half"] = True
             return
