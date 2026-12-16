@@ -21,7 +21,7 @@ YY reads on a phone and does not want walls of text.
 
 ## Names YY knows — use only these
 
-- **Northline** (YY's name from 16 Dec, was "i004 Desk"; "the Desk" in these notes means Northline; private artifact), tabs: **Market · Card · Search · Sim · Record** (Search also answers questions; Sim = paper account; Record = YY's real Webull trades)
+- **Apex** (YY's name from 16 Dec, was "i004 Desk", briefly "Northline"; "the Desk" in these notes means Apex; private artifact), tabs: **Market · Card · Search · Sim · Record** (Search also answers questions; Sim = paper account; Record = YY's real Webull trades)
 - **Ledger** (old public web app, retired 27 Oct 2026), tabs were: **Market · In-session · Intraday**. All of it now lives in Desk.
 
 Never say file, script, workflow or service names (ask.html, horizons, engine, sim, Render, routine, build_desk…). Say what it does, in terms of a tab above: "Ledger Intraday tab", not "ask.html"; "the daily data refresh", not "horizons workflow".
@@ -54,4 +54,4 @@ If the `jerrykid` folder is available, merge `SPEC-UPDATE.md` from this repo int
 
 ## Rule book (16 Dec)
 
-- Northline → More → Rule book (data file rulebook.json): one card per professional rule (rule, source, how Northline uses it). When a sell/buy rule changes, update its card in the same publish.
+- Apex → More → Rule book (data file rulebook.json): one card per professional rule (rule, source, how Northline uses it). When a sell/buy rule changes, update its card in the same publish.
