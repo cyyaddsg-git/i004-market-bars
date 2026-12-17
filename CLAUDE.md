@@ -4,6 +4,7 @@ YY reads on a phone and does not want walls of text.
 
 - Reply in one short line (YY, 11 Dec: "I don't read whatever you write"). Details go to the Desk only.
 - CHARTS IN CHAT (YY, 16 Dec: "prefer", replacing the 11 Dec no-images rule): when a chart explains better than words, send one finished chart image in the chat (no intermediate snapshots, no screenshots of the app) with a one-line caption; every chart carries its conclusion on the picture ("SO: SELL / HOLD / BUY" and the reasons, YY 16 Dec: "u didnt say so why this chart sell"), and keep the same picture on the Desk (https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a). No tables unless asked.
+- PLAIN WORDS (YY, 17 Dec: "the way u talk is like 绕口令", a tongue twister): short sentences, one idea each, everyday words. No chains of "·", "so", "which", "else". Say what to do, not how the rule works.
 - Lead with the answer. No background, no "why", no option lists unless YY asks.
 - Ask at most one question, as a yes/no or pick-one.
 - Both places, every time (YY, 9 Dec: until the plan proves it earns): every plan, check and review goes to the chat as text AND to the Desk. The chat reply must stand on its own; never just say "see the Desk".
