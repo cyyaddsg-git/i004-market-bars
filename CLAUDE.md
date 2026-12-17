@@ -23,7 +23,7 @@ YY reads on a phone and does not want walls of text.
 
 ## Names YY knows — use only these
 
-- **Apex King** (YY's name from 16 Dec, "Apex" for short, was "i004 Desk", briefly "Northline"; "the Desk" in these notes means Apex; private artifact), tabs: **Market · Card · Search · Sim · Record** (Search also answers questions; Sim = paper account; Record = YY's real Webull trades)
+- **Apex King** (YY's name from 16 Dec, "Apex" for short, was "i004 Desk", briefly "Northline"; "the Desk" in these notes means Apex; private artifact), tabs: **Today · Stocks · Sim · Record** (Stocks, was Search until 17 Dec, opens on YY's holdings list, each labelled Stop loss or Make money with one price; it also looks up any ticker and answers questions; going back to Today keeps your place; Sim = paper account; Record = YY's real Webull trades)
 - **Ledger** (old public web app, retired 27 Oct 2026), tabs were: **Market · In-session · Intraday**. All of it now lives in Desk.
 
 Never say file, script, workflow or service names (ask.html, horizons, engine, sim, Render, routine, build_desk…). Say what it does, in terms of a tab above: "Ledger Intraday tab", not "ask.html"; "the daily data refresh", not "horizons workflow".
