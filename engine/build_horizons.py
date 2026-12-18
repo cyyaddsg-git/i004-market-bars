@@ -68,6 +68,24 @@ def nasdaq_top(limit: int) -> list[str]:
     return [s for _, s in out[:limit]]
 
 
+def nasdaq_top_or_last(limit: int) -> list[str]:
+    """nasdaq_top with retries; if Nasdaq's screener still times out, reuse the last
+    built list (docs/h/index.json) so one slow site does not stop the whole refresh.
+    MEASURED 2026-12-17/18: three runs in a row died on a 45 s read timeout here."""
+    for i in range(3):
+        try:
+            return nasdaq_top(limit)
+        except Exception as e:                 # timeout, HTTP error, bad JSON
+            print(f"nasdaq screener try {i + 1}/3 failed: {e}", flush=True)
+            time.sleep(20)
+    try:
+        last = json.load(open(os.path.join(OUT, "index.json")))["symbols"]
+        print(f"using the last built list ({len(last)} symbols)", flush=True)
+        return last[:limit]
+    except (OSError, ValueError, KeyError):
+        raise SystemExit("nasdaq screener down and no earlier index.json")
+
+
 def yahoo_bars(sym: str, rng: str = "5y") -> list[dict]:
     u = (f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
          f"?interval=1d&range={rng}")
@@ -130,7 +148,7 @@ def symbols(limit: int) -> list[str]:
                  if p["qty"] > 0 and t not in syms]
     except Exception:
         pass
-    for s in nasdaq_top(limit):
+    for s in nasdaq_top_or_last(limit):
         if s not in syms:
             syms.append(s)
     return syms
