@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from preopen_plan import bars_from  # noqa: E402
 
 TARGET = {"down": 25, "base": 50, "up": 85}
+TRIAL_UNTIL = "2026-12-26"  # same date as nightly.KEEP_CORE_UNTIL: the two-week trial
 NEXT = {"down": ("20-day", 20), "base": ("200-day", 200)}
 CASH_LIKE = {"SGOV"}
 STEP = 1 / 2
@@ -138,7 +139,11 @@ def check(acc: dict, prev: dict | None = None) -> list[str]:
     else:
         ex, tg = exposure(acc), rg.get("target") or TARGET[rg["state"]]   # the chosen goal may move the cap (Bold: Base 65)
         sells = [h for h in H if h.get("act") in ("Sell", "Trim")]
-        trial = any("two-week trial" in (h.get("why") or "") for h in H)  # 11-26 Dec: only stops sell (YY, 11 Dec)
+        # 11-26 Dec: only stops sell (YY, 11 Dec). Was read only from the QQQ row's text, so the check
+        # failed every plan once YY sold that QQQ (18 Dec) although the trial still runs.
+        import datetime as _dt
+        trial = (any("two-week trial" in (h.get("why") or "") for h in H)
+                 or _dt.date.today().isoformat() <= TRIAL_UNTIL)
         if ex > tg + 5 and not sells and not trial:
             err.append(f"{ex}% in stocks is over the {tg}% target but nothing sells")
         cap = max(0.0, step(acc, tg)) * 1.25
