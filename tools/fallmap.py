@@ -186,7 +186,8 @@ def three_questions(o, acc):
             continue
         if h.get("acct") and any(x["s"] == h["s"] and not x.get("acct") for x in hs):
             continue
-        near.append((px / stop - 1, f"{h['s']} {stop:g} ({pct(stop, px)})"))
+        d = px / stop - 1
+        near.append((d, f"{h['s']} {stop:g} ({abs(d) * 100:.1f}% {'under' if d < 0 else 'over'})"))
     near.sort()
     waits = sorted({f"{h['s']} sells after day 5 unless it closes back above {h['stop']:g} (hard stop {h['wait']['hard']:g})" for h in hs if h.get("wait")})
     loss = "Sell tonight: " + ", ".join(sells) + ". " if sells else ""

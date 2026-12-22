@@ -2,7 +2,7 @@
   "about": "Current state: the ONE source. The 07:08 review rewrites it every trading day; any event (YY's call, a line crossed, a fill) updates it at once. Prices here are as of 'asof', never live: quote live prices from Webull.",
   "asof": "2026-12-22",
   "market": [
-    "QQQ closed 677.99 on Mon 21 Dec; regime Base (20-day 650.74, 200-day 685.56). Two closes above 685.6 = Up.",
+    "QQQ closed 677.99 Mon 21 Dec; pre-market Tue 668.68 (−1.4%) after the House passed the China chip curbs 331–0; chips −5%. Regime Base (20-day 650.74, 200-day 685.56).",
     "Hill 1 topped 672.16 (3 Dec). Hill 2 reached 681.60 intraday on 21 Dec; highest close 677.99. A close under 650 says hill 2 is done.",
     "Lines: 657 recovery, 650 hill-2 trigger, 608.45 second fall, 583-594 buy-back."
   ],
@@ -12,9 +12,10 @@
     "ORBS 10,000: sell at 0.60 GTC; no new buy (22 Dec).",
     "ANT 110: hold; stop 136.09, target 178.64.",
     "PLTU: buy 100 at 57.5 GTC, stop 54 (YY placed 58 DAY on 21 Dec; not filled).",
-    "QQQ was sold 18 Dec (10 at 670)."
+    "QQQ was sold 18 Dec (10 at 670).",
+    "NVDA (E*Trade) 134.14 pre-market Tue, 4.2% under its 140 stop: a close under 135.80 sells it Wed 23:30 (r-stop). Lesson L1 applies at the 26 Dec review."
   ],
-  "etrade": "AMD 20, NVDA 50, TSLA 9 (last screenshot 4 Dec). Hill-2 GTC sells: AMD 504.94, TSLA 391.54, NVDA 141.44 (Monday's closes).",
+  "etrade": "AMD 20, NVDA 50, TSLA 9 (last screenshot 4 Dec). Hill-2 GTC sells: AMD 504.94, TSLA 391.54, NVDA 141.44 (Monday's closes); Webull MU 800.00.",
   "agenda": [
     "Sat 26 Dec trial review (09:00 SGT, its own job): grade the stop and hill-2 rules in $.",
     "26 Dec: a stop should not sell a stock already far under it after a sharp fall; wait for the first bounce (see lesson L1).",
