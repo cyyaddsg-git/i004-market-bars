@@ -34,27 +34,19 @@ Never say file, script, workflow or service names (ask.html, horizons, engine, s
 
 If the `jerrykid` folder is available, merge `SPEC-UPDATE.md` from this repo into the NASDAQ spec there, then delete `SPEC-UPDATE.md`. Do it without asking.
 
-## Open items (11 Dec, carried over a session clear)
+## Current state (22 Dec; replaces the 11 Dec and 15 Dec open items)
 
-- QQQ is held through the trial by the program itself (until 26 Dec); the Desk shows it as Hold.
-- Not done yet, offer once if it comes up: charts on the E*Trade rows; keeping Search questions on the Desk.
-
-## Open items (15 Dec, carried over a session clear)
-
-- October to March (YY's plan, 15 Dec; the name YY uses, not "fall map"), on the Desk's Today tab and updated by the after-close review: this season's first fall was 6 Oct–20 Nov (−20%, 759.66 → 608.45); QQQ is in the middle. Sell everything in the sell zone (650–672) while still in the middle; a close under 608.45 starts the second fall; buy back at 583–594. The sell-everything rule starts only after the 26 Dec trial review (YY's call: the middle peaks around New Year or 26 Dec). My view: the middle's high may already be 672 (3 Dec).
-- Three lines decide everything (15 Dec): QQQ close above 657 = recovery back on; close under 608.45 = second fall; a stock under its stop = it sells. YY agreed (15 Dec) to one-line nightly messages until a line is crossed (rule at the top).
-- Hill-2 selling (YY, 15 Dec): the middle has hills; hill 1 topped 672.16 on 3 Dec, we are in the dip after it. Each stock's sell price at hill 2 (QQQ 657 / 672) is on the October to March page, from its beta to QQQ; weak followers (ANT, ORBS, ROIV, ARGX, NFLX) go by their own target and stop. YY, 18 Dec 22:50 SGT ("we aim hill 2 price now, even if there is hill 3, we can buy in for another round"): selling at hill 2 starts NOW, not after 26 Dec: GTC limit sells at each QQQ follower's hill-2 price (live price moved by its beta to QQQ 672.16), and a QQQ close under 650 sells the followers at 23:30 the next session. Buy back between hill 2 and hill 3, or at 583–594 in the second fall.
-- Upside targets: the three bought setups sell half on a close at their target (ANT 126.56, ROIV 49.03, ARGX 1505.17). Selling half of the other stocks into bounces was tested 15 Dec and lost money on average, in every version.
-- Inverse fund on a close under 608.45: NO (16 Dec). Bought on that close it lost in 3 of 4 cases since 2022 ($ −640, −180, +20, −260 per $10k); the break came near the bottom. Keep stop cash for the 583–594 buy-back.
-
-## In progress (15 Dec, before a session clear; YY will say "continue king of manipulate" = pick this up)
-
-1. Done 15 Dec 23:10 SGT: the target-day test came back DROP both ways (selling half after a breakout day lost vs holding 10 days: strong close −0.42%, n 1,499; faded close −0.50%, n 225). No strong/faded rule. My view to YY: hold all 80 ANT on its 115.92 stop; the standing half-sell rule still applies unless YY says skip; propose dropping the setups' half-sell at the 26 Dec review.
-2. Hill-2 sell prices are done and on the Desk's October to March page. Selling at hill 2 starts after the 26 Dec review. NVDA probably sells Thu 17 Dec 23:30 when its 5-day wait ends, unless it closes back at or above 140.
-3. Correction given to YY 15 Dec 23:10 SGT.
-4. Session watch (YY, 15 Dec 23:20: "increase the price tracking and chart tuning hours"): an hourly watch runs 00:13–04:13 SGT on trading nights, writes one row per hour to the Desk database (collection "watch", shown as the Today tab's Session watch tile), pushes only in an emergency, and never places or changes an order. The 07:08 review reads those rows, says which hourly read was right, and ends with "Tonight's plan (preview)". Tuning goes into the 21:40 plan and the bench, never mid-session.
-5. Home page revamp (15 Dec night, YY: "revamp the home page to what you think suitable"): the Today tab now runs top to bottom as Tonight (orders + the two pinned lines) → What trend is the market in? (QQQ gauge with the 608.45 / 657 lines, sell zone, October-to-March chart) → What stops the loss? (closest stops first, $ if all hit) → What earns money? (targets, hill-2 prices, buy-back line) → Are we making money? (money in vs Webull now; plan vs YY's own trades) → Last session (review + latest hourly watch row) → one row of links. The old Card page is one tap away. Ask YY at the next reply whether it fits.
-6. Build plan (YY, 16 Dec: "make an action plan"): on the Desk (Today → Build plan chip, data file build.json), 9 dated steps from the spec roadmap. Step 1 (confidence score on every call + 1-week scoring) is Now, 16–18 Dec. Update each step's "st" (now/next/later/done) as work lands.
+- Three lines decide: QQQ close above 657 = recovery on; under 608.45 = second fall; a stock closing through its stop sells. Below 650 is the hill-2 trigger.
+- Hill-2 selling is ON now (YY, 18 Dec 22:50 SGT: "we aim hill 2 price now, even if there is hill 3, we can buy in for another round"): GTC limit sells at each QQQ follower's hill-2 price (from the October to March page, beta to QQQ); a QQQ close under 650 sells the followers at 23:30 the next session. Weak followers (ANT, ORBS, ROIV, ARGX, NFLX) go by their own target and stop. Buy back between hill 2 and hill 3, or at 583–594 in the second fall.
+- Hills: hill 1 topped 672.16 on 3 Dec; hill 2 reached 681.60 intraday on 21 Dec (close 677.99). A close under 650 confirms hill 2 is done.
+- QQQ itself was sold 18 Dec (10 at 670); "QQQ kept" in the trial rule no longer applies.
+- YY's own calls in force: JEPQ kept (no hill-2 sell); ORCL sells only at 129.50, all on a close under 116.49; ORBS sell 10,000 at 0.60 GTC, no new buy.
+- Targets: ANT 178.64, ROIV 49.03, ARGX 1505.17; a close there re-reads the chart (no automatic half-sell).
+- Inverse fund on a close under 608.45: NO. Keep stop cash for the 583–594 buy-back.
+- 26 Dec review agenda: (1) a stop should not sell a stock already far under it after a sharp fall; wait for the first bounce (NVDA sold 7–16 Dec at 124–132 cost about $2,300 vs 21 Dec); (2) drop the setups' half-sell for good.
+- Session watch: hourly 00:13–04:13 SGT on trading nights, one row each to the Desk "watch" collection, push only in an emergency, never touches orders. The 07:08 review grades those rows and ends with "Tonight's plan (preview)".
+- Build plan on the Desk (build.json): update each step's "st" as work lands.
+- Not done, offer once if it comes up: charts on the E*Trade rows.
 
 ## Rule book (16 Dec)
 
