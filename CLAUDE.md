@@ -48,6 +48,13 @@ If the `jerrykid` folder is available, merge `SPEC-UPDATE.md` from this repo int
 - Build plan on the Desk (build.json): update each step's "st" as work lands.
 - Not done, offer once if it comes up: charts on the E*Trade rows.
 
+## Maintenance timing (YY, 22 Dec: keep the chat and me healthy)
+
+- Daily, by me, no YY action: the 07:08 review also refreshes "Current state" above when a rule or YY call changed that day.
+- Weekly, Saturday after the review (about 10:00 SGT; the market is shut until Monday 22:30): tidy these notes, check that Apex matches them, write the status into jerrykid if YY's Mac is connected, then tell YY in one line "clear the chat now".
+- Also clear after a big rule change (first one: after the 26 Dec trial review), or when the chat has been summarised twice in a day.
+- Never between 21:40 and 07:30 SGT on a trading night (the plan, the 23:30 check, the hourly watch and the review all run then).
+
 ## Rule book (16 Dec)
 
 - Apex → More → Rule book (data file rulebook.json): one card per professional rule (rule, source, how Northline uses it). When a sell/buy rule changes, update its card in the same publish.
