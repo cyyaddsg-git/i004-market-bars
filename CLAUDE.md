@@ -48,12 +48,13 @@ If the `jerrykid` folder is available, merge `SPEC-UPDATE.md` from this repo int
 - Build plan on the Desk (build.json): update each step's "st" as work lands.
 - Not done, offer once if it comes up: charts on the E*Trade rows.
 
-## Maintenance timing (YY, 22 Dec: keep the chat and me healthy)
+## Maintenance timing (YY, 22 Dec: keep the chat and me healthy; time, event and size triggers)
 
-- Daily, by me, no YY action: the 07:08 review also refreshes "Current state" above when a rule or YY call changed that day.
-- Weekly, Saturday after the review (about 10:00 SGT; the market is shut until Monday 22:30): tidy these notes, check that Apex matches them, write the status into jerrykid if YY's Mac is connected, then tell YY in one line "clear the chat now".
-- Also clear after a big rule change (first one: after the 26 Dec trial review), or when the chat has been summarised twice in a day.
-- Never between 21:40 and 07:30 SGT on a trading night (the plan, the 23:30 check, the hourly watch and the review all run then).
+- CLEAR THIS CHAT, NEVER START A NEW ONE: the 21:40 plan, 23:30 check, hourly watch, 07:08 review and the 26 Dec review all fire into this session. A new chat would leave them writing to the old one.
+- Never clear or tidy between 21:40 and 07:30 SGT on a trading night.
+- Time: daily, the 07:08 review refreshes "Current state" if anything changed. Weekly, Saturday about 10:00 SGT: tidy these notes, check Apex matches them, write status into jerrykid if YY's Mac is connected, then tell YY in one line "clear the chat now". Monthly, the first Saturday: check every routine's wording against these notes and fix the old wording (today the 21:40 one still says "5-day wait" and "no images"; these notes win until then), and trim old Desk data.
+- Event, at once in the same turn: YY makes a call or changes a rule (notes + Apex rule book + the routine wording); a line is crossed or the October-to-March phase changes (rewrite "Current state"); I give a wrong fact that came from an old note (fix the note); something breaks (fix it, one line to YY). After the chat is summarised, re-read these notes and Apex's rules.json and account.json before the next price, order or plan.
+- Size: these notes over about 60 lines, or the chat summarised twice in a day, means a tidy and a clear at the next safe time.
 
 ## Rule book (16 Dec)
 
