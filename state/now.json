@@ -26,7 +26,5 @@
     "On YY's Mac (jerrykid folder): merge SPEC-UPDATE.md into the NASDAQ spec there, write this state there, then delete SPEC-UPDATE.md. Do it without asking.",
     "Offer once if it comes up: charts on the E*Trade rows."
   ],
-  "faults": [
-    "23 Dec 21:40: the Webull sign-in was refused, so there are no live or pre-market prices, positions or orders. YY must sign in again in the claude.ai connector settings. The plan was written from Tuesday's close."
-  ]
+  "faults": []
 }
