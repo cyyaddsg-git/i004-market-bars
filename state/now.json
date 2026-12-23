@@ -1,25 +1,25 @@
 {
   "about": "Current state: the ONE source. The 07:08 review rewrites it every trading day; any event (YY's call, a line crossed, a fill) updates it at once. Prices here are as of 'asof', never live: quote live prices from Webull.",
-  "asof": "2026-12-22",
+  "asof": "2026-12-23",
   "market": [
-    "QQQ closed 669.19 Tue 22 Dec (−1.3%; low 663.36) after the House passed the China chip curbs 331–0; SMH −4.7%. After hours QQQ 671.30, chips +1%. Regime Base (20-day 651.71, 200-day 685.88).",
-    "Hill 1 topped 670.99 close (3 Dec). Hill 2 highest close 677.99 (21 Dec). A close under 650 says hill 2 is done.",
+    "QQQ closed 677.26 Wed 23 Dec (+1.2%), 0.73 under hill 2's 677.99; chips +1.8%. After hours 678.40. Regime Base (20-day 653.72, 200-day 686.25).",
+    "Hill 1 topped 670.99 close (3 Dec). Hill 2 highest close 677.99 (21 Dec). A close above 677.99 = new high for hill 2; a close under 650 says hill 2 is done.",
     "Lines: 657 recovery, 650 hill-2 trigger, 608.45 second fall, 583-594 buy-back."
   ],
   "calls": [
     "JEPQ 570: kept, no hill-2 sell (YY, 22 Dec 00:35).",
-    "ORCL 25: sells only at 129.50 (placed GTC); all of it on a close under 116.49 (YY, 21 Dec 21:55). Closed 118.06.",
-    "ORBS 10,000: sell at 0.595 GTC (placed); no new buy.",
-    "ANT 130 (YY bought 20 at 137.50 on 22 Dec, after the open): stop 136.09, target 178.64. Closed 137.85.",
-    "PLTU 100: YY bought at 60.08 on 22 Dec (after the open); stop 54. Closed 61.42.",
-    "QQQ was sold 18 Dec (10 at 670).",
-    "NVDA (E*Trade) 50 closed 134.93 on 22 Dec, 3.6% under its 140 stop: confirmed break, sells Wed 23 Dec 23:30 (r-stop). After hours 136.73. Lesson L1 applies at the 26 Dec review.",
-    "YY 23 Dec 23:00: sure ANT and PLTU shoot up for hill 3. Plan already holds both (ANT stop 136.09, target 178.64; PLTU stop 54). Grade at the hill-3 top. ANT 147.17, PLTU 62.11 at 22:53."
+    "ORCL 25: sells only at 129.50 (placed GTC); all of it on a close under 116.49 (YY, 21 Dec). Closed 117.82.",
+    "ORBS 20,000 (YY bought 10,000 more at 0.5464 on 23 Dec after the open): 0.595 GTC sell covers 10,000. Closed 0.5728.",
+    "ANT 130: stop 136.09, target 178.64. Closed 152.91.",
+    "PLTU 100 (bought 60.08): stop 54. Closed 62.61.",
+    "YY 23 Dec 23:00: sure ANT and PLTU shoot up for hill 3. ANT 147.17, PLTU 62.11 at 22:53. Grade at the hill-3 top.",
+    "NVDA (E*Trade) 50: plan said sell at 23:30 Wed (135.59 then); closed 140.81, back over 140. Not known if YY sold: ask for an E*Trade screenshot. Lesson L1 graded 26 Dec.",
+    "QQQ was sold 18 Dec (10 at 670)."
   ],
-  "etrade": "AMD 20, NVDA 50, TSLA 9 (last screenshot 4 Dec). Hill-2 GTC sells at Tue's closes: AMD 491.15, TSLA 398.73 (391.54 may have filled: high 393.13), NVDA sells at 23:30 Wed instead; Webull MU 798.59 (800 was not placed).",
+  "etrade": "AMD 20, NVDA 50 (maybe sold 23 Dec 23:30), TSLA 9 (last screenshot 4 Dec). Hill-2 GTC sells at Wed's closes: AMD 488.92, TSLA 394.56, NVDA 141.13 if held; Webull MU 773.03, PLTU 62.80.",
   "agenda": [
-    "21:40 Wed: NVDA 50 sell at 23:30 (E*Trade); ask YY if TSLA 391.54 filled.",
-    "Sat 26 Dec trial review (09:00 SGT, its own job): grade the stop and hill-2 rules in $.",
+    "21:40 Thu (half day, closes 02:00 SGT Fri): confirm hill-2 sells; ask for an E*Trade screenshot (NVDA, TSLA, AMD).",
+    "Sat 26 Dec trial review (09:00 SGT, its own job): grade the stop and hill-2 rules in $ (NVDA 23 Dec: sold near 135.6, closed 140.81, about −$261).",
     "26 Dec: a stop should not sell a stock already far under it after a sharp fall; wait for the first bounce (see lesson L1).",
     "26 Dec: confirm the automatic half-sell stays dropped."
   ],
