@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Webull__get_account_list",
+      "mcp__Webull__get_account_balance",
+      "mcp__Webull__get_account_positions",
+      "mcp__Webull__get_open_orders",
+      "mcp__Webull__get_order_history",
+      "mcp__Webull__get_order_detail",
+      "mcp__Webull__get_stock_bars",
+      "mcp__Webull__get_stock_bars_single",
+      "mcp__Webull__get_stock_snapshot",
+      "mcp__Webull__get_stock_quotes",
+      "mcp__Webull__get_stock_news",
+      "mcp__Webull__search_news",
+      "mcp__Webull__get_news_detail",
+      "mcp__Webull__get_market_sectors",
+      "mcp__Webull__get_gainers_losers",
+      "mcp__Webull__get_analyst_rating",
+      "mcp__Webull__get_analyst_target_price",
+      "mcp__Webull__get_stock_capital_flow",
+      "mcp__Webull__get_stock_earnings_calendar",
+      "mcp__Webull__get_stock_filings",
+      "mcp__Webull__get_company_profile",
+      "mcp__Webull__get_instruments",
+      "mcp__Webull__get_fund_dividends",
+      "mcp__Webull__get_52_week_high_low",
+      "mcp__Webull__get_macroeconomic_calendar",
+      "mcp__Webull__get_stock_tick",
+      "mcp__Webull__get_market_sentiment",
+      "mcp__Webull__get_most_active"
+    ]
+  }
+}
