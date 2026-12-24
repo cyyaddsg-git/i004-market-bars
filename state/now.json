@@ -13,10 +13,10 @@
     "ANT 130: stop 136.09, target 178.64. Closed 152.91.",
     "PLTU 100 (bought 60.08): stop 54. Closed 62.61.",
     "YY 23 Dec 23:00: sure ANT and PLTU shoot up for hill 3. ANT 147.17, PLTU 62.11 at 22:53. Grade at the hill-3 top.",
-    "NVDA (E*Trade) 50: plan said sell at 23:30 Wed (135.59 then); closed 140.81, back over 140. Not known if YY sold: ask for an E*Trade screenshot. Lesson L1 graded 26 Dec.",
-    "QQQ was sold 18 Dec (10 at 670)."
+    "QQQ was sold 18 Dec (10 at 670).",
+    "NVDA: YY sold all 25 (E*Trade) at a 140 limit, filled 3:14pm NY 23 Dec, after the plan's stop sale. YY: 'if NVDA continues to recover, the cost is on you.' Track on Apex daily vs 140: 25 × (close − 140)."
   ],
-  "etrade": "AMD 20, NVDA 50 (maybe sold 23 Dec 23:30), TSLA 9 (last screenshot 4 Dec). Hill-2 GTC sells at Wed's closes: AMD 488.92, TSLA 394.56, NVDA 141.13 if held; Webull MU 773.03, PLTU 62.80.",
+  "etrade": "AMD 20, TSLA 9 (4 Dec screenshot; NVDA 25 sold 23 Dec at 140). Hill-2 GTC sells at Wed's closes: AMD 488.92, TSLA 394.56; Webull MU 773.03, PLTU 62.80.",
   "agenda": [
     "21:40 Thu (half day, closes 02:00 SGT Fri): confirm hill-2 sells; ask for an E*Trade screenshot (NVDA, TSLA, AMD).",
     "Sat 26 Dec trial review (09:00 SGT, its own job): grade the stop and hill-2 rules in $ (NVDA 23 Dec: sold near 135.6, closed 140.81, about −$261).",

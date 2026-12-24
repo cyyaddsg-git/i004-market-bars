@@ -49,6 +49,13 @@
       "what": "The 21:40 plan headline said 'hold everything' while the action list had sell limits.",
       "cause": "I called limit sells above the price 'hold'.",
       "fix": "Headline names what sells and at what price: 'No sell at market. Sell limits wait above the price.'"
+    },
+    {
+      "id": "L8",
+      "d": "2026-12-24",
+      "what": "I told YY to sell NVDA at market at 23:30 on its stop after a one-day news drop (135.59 then). It closed 140.81 the same day. YY's own 140 limit saved $110 over my order.",
+      "cause": "The stop rule sells a news gap at market without waiting for the first bounce; same pattern as L1.",
+      "fix": "Until the 26 Dec review changes the rule, a stop sale after a one-day drop of more than 4% goes as a limit at the stop, not at market; the cost of the sale is tracked as mine on Apex."
     }
   ]
 }
