@@ -16,12 +16,12 @@
     "QQQ was sold 18 Dec (10 at 670).",
     "NVDA: YY sold all 25 (E*Trade) at a 140 limit, filled 3:14pm NY 23 Dec, after the plan's stop sale. YY: 'if NVDA continues to recover, the cost is on you.' Track on Apex daily vs 140: 25 × (close − 140)."
   ],
-  "etrade": "AMD 20, TSLA 9 (4 Dec screenshot; NVDA 25 sold 23 Dec at 140). Hill-2 GTC sells at Wed's closes: AMD 488.92, TSLA 394.56; Webull MU 773.03, PLTU 62.80.",
+  "etrade": "AMD 20 (paid 236.99), TSLA 9 (paid 366.44), cash $10,139.58, value $23,438 (screenshot 24 Dec 08:12). NVDA 25 sold 23 Dec at 140. TSLA 391.54 never filled. Hill-2 GTC sells at Wed's closes: AMD 488.92, TSLA 394.56; Webull MU 773.03, PLTU 62.80.",
   "agenda": [
-    "21:40 Thu (half day, closes 02:00 SGT Fri): confirm hill-2 sells; ask for an E*Trade screenshot (NVDA, TSLA, AMD).",
     "Sat 26 Dec trial review (09:00 SGT, its own job): grade the stop and hill-2 rules in $ (NVDA 23 Dec: sold near 135.6, closed 140.81, about −$261).",
     "26 Dec: a stop should not sell a stock already far under it after a sharp fall; wait for the first bounce (see lesson L1).",
-    "26 Dec: confirm the automatic half-sell stays dropped."
+    "26 Dec: confirm the automatic half-sell stays dropped.",
+    "21:40 Thu (half day, closes 02:00 SGT Fri): confirm hill-2 sells with pre-market prices."
   ],
   "pending": [
     "On YY's Mac (jerrykid folder): merge SPEC-UPDATE.md into the NASDAQ spec there, write this state there, then delete SPEC-UPDATE.md. Do it without asking.",
