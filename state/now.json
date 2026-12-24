@@ -9,14 +9,14 @@
   "calls": [
     "JEPQ 570: kept, no hill-2 sell (YY, 22 Dec 00:35).",
     "ORCL 25: sells only at 129.50 (placed GTC); all of it on a close under 116.49 (YY, 21 Dec). Closed 117.82.",
-    "ORBS 20,000 (YY bought 10,000 more at 0.5464 on 23 Dec after the open): 0.595 GTC sell covers 10,000. Closed 0.5728.",
+    "ORBS 18,603: 1,397 sold at 0.595 pre-market 24 Dec; 8,603 left on the 0.595 GTC order. YY bought 10,000 at 0.5464 on 23 Dec.",
     "ANT 130: stop 136.09, target 178.64. Closed 152.91.",
     "PLTU 100 (bought 60.08): stop 54. Closed 62.61.",
     "YY 23 Dec 23:00: sure ANT and PLTU shoot up for hill 3. ANT 147.17, PLTU 62.11 at 22:53. Grade at the hill-3 top.",
     "QQQ was sold 18 Dec (10 at 670).",
     "NVDA: YY sold all 25 (E*Trade) at a 140 limit, filled 3:14pm NY 23 Dec, after the plan's stop sale. YY: 'if NVDA continues to recover, the cost is on you.' Track on Apex daily vs 140: 25 × (close − 140)."
   ],
-  "etrade": "AMD 20 (paid 236.99), TSLA 9 (paid 366.44), cash $10,139.58, value $23,438 (screenshot 24 Dec 08:12). NVDA 25 sold 23 Dec at 140. TSLA 391.54 never filled. Hill-2 GTC sells at Wed's closes: AMD 488.92, TSLA 394.56; Webull MU 773.03, PLTU 62.80.",
+  "etrade": "AMD 20 (paid 236.99), TSLA 9 (paid 366.44), cash $10,139.58 (screenshot 24 Dec 08:12). NVDA 25 sold 23 Dec at 140. 24 Dec plan: GTC sells AMD 488.92, TSLA 394.56 (sells at the open, pre-market 397.62); Webull MU 773.03. PLTU held for hill 3 (YY's call).",
   "agenda": [
     "Sat 26 Dec trial review (09:00 SGT, its own job): grade the stop and hill-2 rules in $ (NVDA 23 Dec: sold near 135.6, closed 140.81, about −$261).",
     "26 Dec: a stop should not sell a stock already far under it after a sharp fall; wait for the first bounce (see lesson L1).",
