@@ -14,13 +14,13 @@
     "PLTU 100 (bought 60.08): stop 54. Closed 62.61.",
     "YY 23 Dec 23:00: sure ANT and PLTU shoot up for hill 3. ANT 147.17, PLTU 62.11 at 22:53. Grade at the hill-3 top.",
     "QQQ was sold 18 Dec (10 at 670).",
-    "NVDA: YY sold all 25 (E*Trade) at a 140 limit, 23 Dec 3:14pm NY, on my stop-sale plan. YY 24 Dec 23:10: judge my sell by TODAY's close (Thu 24 Dec, 02:00 SGT Fri). Result = 25 × (close − 140); above 140 = my call lost YY money. 142.61 at 23:11 = $65 lost so far.",
+    "NVDA 25 (E*Trade), sold 23 Dec. MY call: sell at 23:30 at market = 135.59. YY's call: 140 limit, filled 3:14pm NY, $110 better than mine. YY 24 Dec: judge MY sell by the 24 Dec close (02:00 SGT Fri) against MY price: 25 × (close − 135.59). Never grade me on 140; that price is YY's.",
     "YY 24 Dec 23:10: Christmas to New Year must be positive. Grade QQQ from the 24 Dec close to the 31 Dec close."
   ],
   "etrade": "AMD 20 (paid 236.99), TSLA 9 (paid 366.44), cash $10,139.58 (screenshot 24 Dec 08:12). NVDA 25 sold 23 Dec at 140. 24 Dec plan: GTC sells AMD 488.92, TSLA 394.56 (sells at the open, pre-market 397.62); Webull MU 773.03. PLTU held for hill 3 (YY's call).",
   "agenda": [
     "07:08 Fri 25 Dec: give YY the NVDA verdict at the 24 Dec close, in chat and on Apex's Record tab. Log the Christmas call there too.",
-    "Sat 26 Dec trial review (09:00 SGT, its own job): grade the stop and hill-2 rules in $ (NVDA: 25 sold at 140, judged at the 24 Dec close, YY's yardstick).",
+    "Sat 26 Dec trial review (09:00 SGT, its own job): grade the stop and hill-2 rules in $ (NVDA: my price 135.59 judged at the 24 Dec close; YY's own 140 limit scored apart, +$110 over mine).",
     "26 Dec: a stop should not sell a stock already far under it after a sharp fall; wait for the first bounce (see lesson L1).",
     "26 Dec: confirm the automatic half-sell stays dropped."
   ],
