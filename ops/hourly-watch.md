@@ -7,10 +7,10 @@ DESK = https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a
 
 0. `python3 tools/health.py brief`. Follow it.
 1. If today's New York date is a weekend or a US market holiday (tools/preopen_plan.py HOLIDAYS), or the regular
-   session is not open now (09:30-16:00 ET; 13:00 on 2026-12-24), stop silently.
+   session is not open now (09:30-16:00 ET; 13:00 on 2026-12-24), reply only "<HH:MM> · market closed" and stop.
 2. Read DESK account.json: every holding in "holdings" and strategy.other.holdings (mark "E*Trade") with its stop.
 3. Webull: snapshots for those plus QQQ and SMH; M5 bars (RTH, count 80) for QQQ, SMH and each holding, into a
-   file; compute with a script: opening range, VWAP, price vs VWAP, day high/low and where the price sits in it.
+   file (count 250 for the ETFs, so the answer lands in a file, not the chat); compute with a script: opening range, VWAP, price vs VWAP, day high/low and where the price sits in it.
 4. Per holding: % above its stop, VWAP above/below, one short shape phrase. QQQ: price, % on the day, distance to
    657, 650 and 608.45.
 5. ArtifactData set, url DESK, collection "watch", doc_id = UTC time YYYY-MM-DDTHHMM, data {"at": <UTC ISO>,

@@ -6,7 +6,8 @@ not agreeable (t-honest). Times in SGT.
 DESK = https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a · Webull account 1081519169419943936
 
 0. `python3 tools/health.py brief`. Follow it.
-1. If the session that just ended was not a trading day (tools/preopen_plan.py HOLIDAYS), stop without a message.
+1. If the session that just ended was not a trading day (tools/preopen_plan.py HOLIDAYS), skip steps 2-14 without a message;
+   on Saturday still do ops/weekly.md.
 2. DATA CHAIN, in the background: dispatch bars.yml → horizons.yml → settle.yml → card.yml on ref=main, each after
    the previous completes (`gh api -X POST repos/cyyaddsg-git/i004-market-bars/actions/workflows/<wf>/dispatches
    -f ref=main`; poll runs every 30 s, up to 25 min each). On a failure: read the job log, fix the cause on a branch,
@@ -20,7 +21,7 @@ DESK = https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a · Webull account 10815
 4. Session watch: ArtifactData query, collection "watch", order_by at desc, limit 8. Grade each hour's "tune"
    against the close. Add a recap watch row {"k":"Session","t":"<one sentence: how the session moved, which read
    was right or wrong, what to tune at 21:40, with numbers>"}.
-5. One web search for the day's main US market story; never invent news or numbers.
+5. One web search (mode "extended"; "standard" finds nothing this fresh) for the day's main US market story; never invent news or numbers.
 6. recap.json: {"d","label","review" (one sentence: plan vs day, what it meant for YY), "idx" QQQ/SPY/SMH close and
    %, "range" QQQ, "shape" (one sentence, SGT times), "why" (from the search), "account" {value, cash, note},
    "movers" (max 6), "watch": Regime (next step: QQQ closes above <level> two days in a row (<n>/2)), 200-day,
@@ -34,7 +35,8 @@ DESK = https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a · Webull account 10815
 8. record.json (read it first; keep every earlier day): (a) the day {"d","label","goal","acts","sum","note"}: one
    act per plan order and per own trade {"ic": done|part|skip|own, "plan", "did" (with the close; whether a skipped
    order would have filled from the day's high/low), "pl"}; pl: buy = qty × (close − fill), sell = qty × (fill −
-   close), skipped = what it would have made at the close if it would have filled (0 if never reached). "sum"
+   close), skipped = what it would have made at the close if it would have filled (0 if never reached).
+   When YY changes my order, write two acts: my order at MY price, and an "own" act for YY's change (lesson L9). "sum"
    {chg, plan, own, skip, done, ownNote}. (b) "later" on every day with "sells": px at this close, keep "trend" and
    append [this session, round(Σ q × (close − sold))], one-sentence review. (c) "buys": the plan's filled buys,
    "last" = this close; on a sale add "out" and "outd".
@@ -45,6 +47,8 @@ DESK = https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a · Webull account 10815
     <bars>/stk.json`. If the phase changed since DESK falls.json, say it first in chat and push.
 11. rules.json pinned box (d-pinned): keep "Rules" unless a rule changed; rewrite "Watch" from this close (stops
     within 5% in either account, any stop the close broke as "<SYM> broke <stop>: sells <day> 23:30").
+    Rewrite "tonight" from this close as preview rows ("Preview <day>: ..."), and "written" as "<HH:MM> SGT <Day>:
+    preview from <day>'s closes. The real plan comes <day> 21:40", so filled orders do not stay on Today.
 12. Publish recap.json, outlook.json, record.json, rules.json, falls.json (and etrade.json if updated) to DESK
     (read the page first; only these files; omit capabilities).
 13. State: rewrite state/now.json (asof, market, calls, agenda, faults) from this close; add a lesson to

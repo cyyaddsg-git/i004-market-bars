@@ -5,7 +5,8 @@ Decides nothing and changes no order (r-decide). YY places the plan's 23:30 sell
 DESK = https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a · Webull account 1081519169419943936
 
 0. `python3 tools/health.py brief`. Follow it.
-1. `python3 tools/preopen_plan.py --check`; if the US market is closed today (ET date), stop silently.
+1. `python3 tools/preopen_plan.py --check`; if the US market is closed today (ET date), reply only
+   "23:30 · market closed" and stop.
 2. Read DESK account.json and rules.json = tonight's plan. Webull: open orders, positions, today's order history,
    snapshots for every holding, QQQ, SMH, AMD, MU, NVDA. Quote only prices fetched in this run.
 3. EMERGENCY only (push ONE line under 200 chars and post the same line): (a) a holding more than 2 x ATR under its

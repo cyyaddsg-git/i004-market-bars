@@ -56,6 +56,20 @@
       "what": "I told YY to sell NVDA at market at 23:30 on its stop after a one-day news drop (135.59 then). It closed 140.81 the same day. YY's own 140 limit saved $110 over my order.",
       "cause": "The stop rule sells a news gap at market without waiting for the first bounce; same pattern as L1.",
       "fix": "Until the 26 Dec review changes the rule, a stop sale after a one-day drop of more than 4% goes as a limit at the stop, not at market; the cost of the sale is tracked as mine on Apex."
+    },
+    {
+      "id": "L9",
+      "d": "2026-12-24",
+      "what": "I graded the NVDA sale at YY's own 140 limit and called it my call. My price was 135.59; 140 was YY's.",
+      "cause": "One line for the plan order and YY's change to it.",
+      "fix": "Record shows two lines when YY changes my order: my order at my price, and YY's call at YY's price (ops/0708-review.md step 8)."
+    },
+    {
+      "id": "L10",
+      "d": "2026-12-24",
+      "what": "The 23 Dec plan said sell 50 NVDA in E*Trade; YY held 25.",
+      "cause": "The share count came from a 4 Dec screenshot.",
+      "fix": "An E*Trade order says 'all you hold' when the last screenshot is over 5 days old, and the plan asks for a new one (ops/2140-plan.md step 9)."
     }
   ]
 }
