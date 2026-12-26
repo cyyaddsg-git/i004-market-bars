@@ -20,14 +20,13 @@
   ],
   "etrade": "AMD 20 (paid 236.99), TSLA 9 (paid 366.44), cash $10,139.58 as of the 24 Dec 08:12 screenshot. Both 24 Dec limits (AMD 488.92, TSLA 394.56) would have filled if placed: ask for a screenshot.",
   "agenda": [
-    "Sat 26 Dec trial review (09:00 SGT, its own job): grade the stop and hill-2 rules in $ (NVDA: my 135.59 price wrong by $156 at the 24 Dec close; YY's own 140 limit saved $110).",
-    "26 Dec: a stop should not sell a stock already far under it after a sharp fall; wait for the first bounce (see lesson L1).",
-    "26 Dec: confirm the automatic half-sell stays dropped.",
     "Mon 28 Dec 21:40, year-end week: sell into strength, add nothing. Hill-2 sells at Thursday's closes: MU 25 at 760.19 (no order in Webull), AMD 481.10, TSLA 393.52 if held. ORBS last 10,000: give a sell price. AMD and TSLA fills by screenshot."
   ],
   "pending": [
+    "Waiting for YY's yes/no (asked 26 Dec): a broken stop sells with a GTC limit at the stop price, not at market at 23:30; if it closes 10% under the stop, it sells at market. On yes: retire the old r-stop wording, sync, update the Rule book card 'A break counts once it is confirmed'. Until then lesson L8's fix applies.",
     "On YY's Mac (jerrykid folder): merge SPEC-UPDATE.md into the NASDAQ spec there, write this state there, then delete SPEC-UPDATE.md. Do it without asking.",
     "Offer once if it comes up: charts on the E*Trade rows."
   ],
-  "faults": []
+  "faults": [],
+  "trial": "Trial 11-24 Dec, Webull only: +$11,482, +12.9% vs QQQ +7.6%. Stops cost $1,451 at my prices. Hill-2 fills +$484 vs holding; skipped ones cost $752. YY's own buys +$2,714. Half-sell stays dropped. E*Trade not scored: its cash on 10 Dec was never known."
 }
