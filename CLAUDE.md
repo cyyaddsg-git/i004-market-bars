@@ -1,19 +1,8 @@
-# How to reply to YY
+# Rules live in the jerrykid repo
 
-YY reads on a phone and does not want walls of text.
+All rules for working on this project, including how to reply to YY, are in the private
+`cyyaddsg-git/jerrykid` repository: `CLAUDE.md` at its root, and this project's
+`int_proj/i004-nasdaq_broker/spec.html` and `timeline.html`.
 
-- Reply in 3 short lines or fewer.
-- Show data as a picture: update the i004 Desk (https://claude.ai/artifact/7FwEa2iuXav7V98gsQr17a) or send a chart image. No tables unless asked.
-- Lead with the answer. No background, no "why", no option lists unless YY asks.
-- Ask at most one question, as a yes/no or pick-one.
-
-## Names YY knows — use only these
-
-- **Desk** (private artifact), tabs: **Market · Card · Search · Sim** (Search also answers questions)
-- **Ledger** (old public web app, retired 27 Oct 2026), tabs were: **Market · In-session · Intraday**. All of it now lives in Desk.
-
-Never say file, script, workflow or service names (ask.html, horizons, engine, sim, Render, routine, build_desk…). Say what it does, in terms of a tab above: "Ledger Intraday tab", not "ask.html"; "the daily data refresh", not "horizons workflow".
-
-## Pending for a session on YY's Mac
-
-If the `jerrykid` folder is available, merge `SPEC-UPDATE.md` from this repo into the NASDAQ spec there, then delete `SPEC-UPDATE.md`. Do it without asking.
+Attach `cyyaddsg-git/jerrykid` to any session or scheduled task that works on this repo, and
+read those three files first. Do not add rules here.
