@@ -1,0 +1,75 @@
+{
+  "about": "My mistakes and what changed because of each. Add one the same turn I find a mistake. The brief shows the last five.",
+  "items": [
+    {
+      "id": "L1",
+      "d": "2026-12-21",
+      "what": "The NVDA 140 stop sold 170 shares 7-16 Dec at 124-132, near the bottom of a sharp fall; by 21 Dec they were worth about $2,303 more.",
+      "cause": "The stop fired on a stock already far under it after a fast drop.",
+      "fix": "On the 26 Dec agenda: wait for the first bounce in that case."
+    },
+    {
+      "id": "L2",
+      "d": "2026-12-21",
+      "what": "I wrote an ANT sell at 152 that could not fill (open 150.64).",
+      "cause": "I set the limit from Friday's close, not from pre-market.",
+      "fix": "Check every limit against pre-market before the 21:40 plan is published (r-chart)."
+    },
+    {
+      "id": "L3",
+      "d": "2026-12-21",
+      "what": "I dropped the ANT 144.5 buy-back after the open; it would have filled and made $220 at the close.",
+      "cause": "A mid-session change, against r-decide.",
+      "fix": "r-decide binds me too: no plan changes after the open."
+    },
+    {
+      "id": "L4",
+      "d": "2026-12-22",
+      "what": "I asked YY's approval to fix my own broken data refresh.",
+      "cause": "I treated my own fault as YY's decision.",
+      "fix": "t-ask: fix, merge, rerun, tell YY in one line."
+    },
+    {
+      "id": "L5",
+      "d": "2026-12-22",
+      "what": "Old notes in four places (my notes, the spec, the job prompts, the pinned box) contradicted the newer hill-2 and stop rules.",
+      "cause": "Rules were patched in place, copied by hand, and never retired.",
+      "fix": "o-truth: one source per fact, tools/health.py sync and check."
+    },
+    {
+      "id": "L6",
+      "d": "2026-12-22",
+      "what": "Mon 21 Dec I told YY the House 331-0 chip-curbs vote was already in the price, so no after-hours sell. Tue pre-market chips fell about 5% (NVDA 141.44 to 134.14, AMD 504.94 to 476.22, MU 800 to 752.78): about $2,100 off YY's chip holdings vs Monday's close.",
+      "cause": "I judged 'priced in' from Monday's tape, without checking the after-hours and Asia reaction before answering.",
+      "fix": "Never say 'priced in' on fresh news; give the after-hours price and the stop instead."
+    },
+    {
+      "id": "L7",
+      "d": "2026-12-22",
+      "what": "The 21:40 plan headline said 'hold everything' while the action list had sell limits.",
+      "cause": "I called limit sells above the price 'hold'.",
+      "fix": "Headline names what sells and at what price: 'No sell at market. Sell limits wait above the price.'"
+    },
+    {
+      "id": "L8",
+      "d": "2026-12-24",
+      "what": "I told YY to sell NVDA at market at 23:30 on its stop after a one-day news drop (135.59 then). It closed 140.81 the same day. YY's own 140 limit saved $110 over my order.",
+      "cause": "The stop rule sells a news gap at market without waiting for the first bounce; same pattern as L1.",
+      "fix": "Until the 26 Dec review changes the rule, a stop sale after a one-day drop of more than 4% goes as a limit at the stop, not at market; the cost of the sale is tracked as mine on Apex."
+    },
+    {
+      "id": "L9",
+      "d": "2026-12-24",
+      "what": "I graded the NVDA sale at YY's own 140 limit and called it my call. My price was 135.59; 140 was YY's.",
+      "cause": "One line for the plan order and YY's change to it.",
+      "fix": "Record shows two lines when YY changes my order: my order at my price, and YY's call at YY's price (ops/0708-review.md step 8)."
+    },
+    {
+      "id": "L10",
+      "d": "2026-12-24",
+      "what": "The 23 Dec plan said sell 50 NVDA in E*Trade; YY held 25.",
+      "cause": "The share count came from a 4 Dec screenshot.",
+      "fix": "An E*Trade order says 'all you hold' when the last screenshot is over 5 days old, and the plan asks for a new one (ops/2140-plan.md step 9)."
+    }
+  ]
+}

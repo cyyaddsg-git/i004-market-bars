@@ -1,0 +1,32 @@
+{
+  "about": "Current state: the ONE source. The 07:08 review rewrites it every trading day; any event (YY's call, a line crossed, a fill) updates it at once. Prices here are as of 'asof', never live: quote live prices from Webull.",
+  "asof": "2026-12-24",
+  "market": [
+    "QQQ closed 680.84 Thu 24 Dec (+0.5%), a new hill-2 high close; chips fell (SMH −0.7%). Regime Base (20-day 656.12, 200-day 686.63; Up needs two closes above it, 0/2).",
+    "Hill 1 topped 670.99 close (3 Dec). Hill 2 highest close 680.84 (24 Dec). A close under 650 says hill 2 is done.",
+    "Lines: 657 recovery, 650 hill-2 trigger, 608.45 second fall, 583-594 buy-back.",
+    "One news report: the President will not veto the chip export-curb bill. Not confirmed; check before Monday's plan."
+  ],
+  "calls": [
+    "JEPQ 570: kept, no hill-2 sell (YY, 22 Dec 00:35).",
+    "ORCL 25: sells only at 129.50 (placed GTC); all of it on a close under 116.49 (YY, 21 Dec). Closed 120.04.",
+    "ORBS 10,000 left (10,000 sold at 0.595 on 24 Dec); no sell order on it. Closed 0.5832.",
+    "ANT 130: stop 136.09, target 178.64. Closed 157.05, high 161.87.",
+    "PLTU 100 (bought 60.08): stop 54. Closed 62.74.",
+    "YY 23 Dec 23:00: sure ANT and PLTU shoot up for hill 3. ANT 147.17, PLTU 62.11 at 22:53. Grade at the hill-3 top.",
+    "QQQ was sold 18 Dec (10 at 670).",
+    "NVDA 25 (E*Trade) sold 23 Dec. VERDICT by YY's yardstick (24 Dec close 141.83): my 135.59 price was wrong by $156. YY's own 140 limit saved $110, so the sale cost YY $46. Never grade me on 140.",
+    "YY 24 Dec 23:10: Christmas to New Year must be positive. Starts at QQQ 680.84 (24 Dec close); grade at the 31 Dec close."
+  ],
+  "etrade": "AMD 20 (paid 236.99), TSLA 9 (paid 366.44), cash $10,139.58 as of the 24 Dec 08:12 screenshot. Both 24 Dec limits (AMD 488.92, TSLA 394.56) would have filled if placed: ask for a screenshot.",
+  "agenda": [
+    "Mon 28 Dec 21:40, year-end week: sell into strength, add nothing. Hill-2 sells at Thursday's closes: MU 25 at 760.19 (no order in Webull), AMD 481.10, TSLA 393.52 if held. ORBS last 10,000: give a sell price. AMD and TSLA fills by screenshot."
+  ],
+  "pending": [
+    "Waiting for YY's yes/no (asked 26 Dec): a broken stop sells with a GTC limit at the stop price, not at market at 23:30; if it closes 10% under the stop, it sells at market. On yes: retire the old r-stop wording, sync, update the Rule book card 'A break counts once it is confirmed'. Until then lesson L8's fix applies.",
+    "On YY's Mac (jerrykid folder): merge SPEC-UPDATE.md into the NASDAQ spec there, write this state there, then delete SPEC-UPDATE.md. Do it without asking.",
+    "Offer once if it comes up: charts on the E*Trade rows."
+  ],
+  "faults": [],
+  "trial": "Trial 11-24 Dec, Webull only: +$11,482, +12.9% vs QQQ +7.6%. Stops cost $1,451 at my prices. Hill-2 fills +$484 vs holding; skipped ones cost $752. YY's own buys +$2,714. Half-sell stays dropped. E*Trade not scored: its cash on 10 Dec was never known."
+}
